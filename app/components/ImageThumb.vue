@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
   /** 确认预览方向时应用到源文件；未提供时仅预览。 */
   applyRotation?: (degrees: number) => Promise<void>
   rotationDisabled?: boolean
+  rotationHint?: string
 }>(), {
   alt: '预览图片',
   width: '100%',
@@ -52,6 +53,7 @@ function openPreview() {
       :alt="alt"
       :apply-rotation="applyRotation"
       :rotation-disabled="rotationDisabled"
+      :rotation-hint="rotationHint"
     />
   </div>
 </template>

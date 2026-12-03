@@ -9,6 +9,7 @@ export interface ToolDefinition {
 
 export const tools: ToolDefinition[] = [
   { id: 'ocr', name: 'OCR 文字识别', description: '从图片或 PDF 中提取文字，支持置信度筛选与识别位置查看。', icon: 'ri-scan-2-line', category: '文字与编码', keywords: ['图片', 'pdf', '识别', '扫描'] },
+  { id: 'image-host', name: '图床', description: '上传图片，生成可分享的直链。', icon: 'ri-image-add-line', category: '日常效率', keywords: ['图片', '上传', '分享', '直链', 'Markdown'] },
   { id: 'twofa', name: '2FA 动态码', description: '输入 otpauth 链接或密钥，生成 TOTP / HOTP 验证码。', icon: 'ri-shield-keyhole-line', category: '开发与安全', keywords: ['otp', 'totp', 'hotp', '验证码', '密钥'] },
   { id: 'one-line', name: '文本压一行', description: '将多行文本合并为一行，自动折叠换行、制表符和多余空格。', icon: 'ri-text-wrap', category: '文字与编码', keywords: ['text', 'line', '压缩', '空白', '换行'] },
   { id: 'json', name: 'JSON 格式化', description: '格式化与压缩 JSON，支持递归展开嵌套、多层转义的 JSON 字符串。', icon: 'ri-braces-line', category: '开发与安全', keywords: ['json', 'format', '格式化', '压缩', '转义', '嵌套', '解析', 'context'] },

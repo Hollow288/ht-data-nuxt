@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { NButton, NRadio, NRadioGroup, NSlider, NSpin, NTag, NEmpty, NInput, NCheckbox } from 'naive-ui'
+import FileUploadField from '~/components/FileUploadField.vue'
 import { BaseAPI } from '~/utils/api'
-import { rotateOcrImage } from '~/utils/ocr-image'
+import { rotateImage } from '~/utils/image-rotation'
 import type { OcrMode, OcrStatus, OcrSubmitRes, OcrResultRes, OcrTask } from '~/types/ocr'
 
 definePageMeta({ alias: ['/tools/ocr'] })
@@ -24,14 +25,11 @@ const POLL_INTERVAL = 1500
 const MAX_POLLS = 240
 
 const file = ref<File | null>(null)
-const previewUrl = ref<string>('')
 const originalFile = ref<File | null>(null)
 const appliedRotation = ref(0)
 const rotating = ref(false)
 const mode = ref<OcrMode>('detail')
 const minConfidence = ref<number>(0)
-const isDragOver = ref(false)
-const fileInputRef = ref<HTMLInputElement | null>(null)
 
 const submitting = ref(false)
 const polling = ref(false)
@@ -48,14 +46,6 @@ let fileRevision = 0
 const isImageFile = computed(() => {
   if (!file.value) return false
   return file.value.type.startsWith('image/')
-})
-
-const fileSizeText = computed(() => {
-  if (!file.value) return ''
-  const size = file.value.size
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
-  return `${(size / 1024 / 1024).toFixed(2)} MB`
 })
 
 const statusLabel = computed<Record<OcrStatus, string>>(() => ({
@@ -89,60 +79,26 @@ const filteredTextList = computed(() => {
 })
 
 
-function pickFile() {
-  fileInputRef.value?.click()
-}
-
-function onFileChange(e: Event) {
-  const target = e.target as HTMLInputElement
-  const f = target.files?.[0]
-  if (f) setFile(f)
-  target.value = ''
-}
-
-function onDrop(e: DragEvent) {
-  isDragOver.value = false
-  const f = e.dataTransfer?.files?.[0]
-  if (f) setFile(f)
-}
-
-function onPaste(e: ClipboardEvent) {
-  if (e.defaultPrevented || isWorking.value || rotating.value) return
-  const target = e.target
-  if (target instanceof HTMLElement && (
-    target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]')
-  )) return
-
-  const data = e.clipboardData
-  const pastedFile = data?.files[0]
-    ?? Array.from(data?.items ?? []).find(item => item.kind === 'file')?.getAsFile()
-  if (!pastedFile) return
-
-  e.preventDefault()
-  // 截图或聊天软件提供的图片可能没有文件扩展名，按实际 MIME 补全。
-  const ext = pastedFile.name.split('.').pop()?.toLowerCase() ?? ''
-  const clipboardExt = CLIPBOARD_EXT_BY_MIME[pastedFile.type]
-  const normalizedFile = !ACCEPT_EXT.includes(ext) && clipboardExt
-    ? new File([pastedFile], `clipboard-${Date.now()}.${clipboardExt}`, {
-      type: pastedFile.type,
-      lastModified: pastedFile.lastModified
-    })
-    : pastedFile
-  setFile(normalizedFile)
-}
-
-function setFile(f: File) {
+function setFile(selected: File, fromClipboard: boolean) {
   if (rotating.value) return
   errorMsg.value = ''
-  const ext = f.name.split('.').pop()?.toLowerCase() ?? ''
-  if (!ACCEPT_EXT.includes(ext)) {
+  const ext = selected.name.split('.').pop()?.toLowerCase() ?? ''
+  // 截图或聊天软件提供的图片可能没有文件扩展名，按实际 MIME 补全。
+  const clipboardExt = fromClipboard && !ACCEPT_EXT.includes(ext) ? CLIPBOARD_EXT_BY_MIME[selected.type] : undefined
+  if (!ACCEPT_EXT.includes(clipboardExt ?? ext)) {
     errorMsg.value = `不支持的文件类型，仅支持 ${ACCEPT_EXT.join(' / ').toUpperCase()}`
     return
   }
-  if (f.size > MAX_FILE_SIZE) {
+  if (selected.size > MAX_FILE_SIZE) {
     errorMsg.value = '文件不能超过 50MB'
     return
   }
+  const f = clipboardExt
+    ? new File([selected], `clipboard-${Date.now()}.${clipboardExt}`, {
+      type: selected.type,
+      lastModified: selected.lastModified
+    })
+    : selected
   originalFile.value = f
   appliedRotation.value = 0
   fileRevision++
@@ -150,11 +106,7 @@ function setFile(f: File) {
 }
 
 function updateFile(f: File) {
-  const nextPreviewUrl = f.type.startsWith('image/') ? URL.createObjectURL(f) : ''
-  const previousPreviewUrl = previewUrl.value
   file.value = f
-  previewUrl.value = nextPreviewUrl
-  if (previousPreviewUrl) URL.revokeObjectURL(previousPreviewUrl)
   resetTask()
 }
 
@@ -169,7 +121,7 @@ async function applyImageRotation(degrees: number) {
   rotating.value = true
   try {
     // 每次都从原图处理，避免多次确认造成重复编码。
-    const rotatedFile = await rotateOcrImage(source, nextRotation)
+    const rotatedFile = await rotateImage(source, nextRotation)
     if (revision !== fileRevision) throw new Error('图片已变更，请重新打开预览')
     if (rotatedFile.size > MAX_FILE_SIZE) throw new Error('调整后的图片超过 50MB，请先缩小图片后重试')
     updateFile(rotatedFile)
@@ -185,10 +137,6 @@ function clearFile() {
   appliedRotation.value = 0
   fileRevision++
   file.value = null
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value)
-    previewUrl.value = ''
-  }
   resetTask()
 }
 
@@ -296,15 +244,9 @@ function formatBbox(bbox: number[][] | null | undefined) {
   return `${xMin.toFixed(0)}, ${yMin.toFixed(0)}, ${w.toFixed(0)} × ${h.toFixed(0)}`
 }
 
-onMounted(() => {
-  document.addEventListener('paste', onPaste)
-})
-
 onUnmounted(() => {
   fileRevision++
-  document.removeEventListener('paste', onPaste)
   stopPolling()
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
 })
 </script>
 
@@ -337,56 +279,21 @@ onUnmounted(() => {
 
       <!-- 上传区 -->
       <section class="ocr-section">
-        <div
-          class="dropzone"
-          role="button"
-          :tabindex="file ? -1 : 0"
-          aria-label="选择图片或 PDF 文件，也可按 Ctrl+V 或 Command+V 粘贴图片"
-          aria-describedby="ocr-paste-hint"
-          :class="{ 'dropzone--active': isDragOver, 'dropzone--has-file': !!file }"
-          @click="!file && pickFile()"
-          @keydown.enter.self.prevent="!file && pickFile()"
-          @keydown.space.self.prevent="!file && pickFile()"
-          @dragover.prevent="isDragOver = true"
-          @dragleave.prevent="isDragOver = false"
-          @drop.prevent="onDrop"
-        >
-          <input
-            ref="fileInputRef"
-            type="file"
-            class="dropzone__input"
-            :accept="ACCEPT_EXT.map(e => '.' + e).join(',')"
-            @change="onFileChange"
-          />
-          <template v-if="!file">
-            <i class="ri-upload-cloud-2-line dropzone__icon"></i>
-            <div class="dropzone__title">点击或拖拽文件到此处</div>
-            <div class="dropzone__hint">支持 JPG / PNG / WEBP / BMP / HEIC / HEIF / PDF · 最大 50MB</div>
+        <FileUploadField :file="file" :accept="ACCEPT_EXT.map(ext => '.' + ext).join(',')" :disabled="rotating" :paste-enabled="!isWorking"
+          compact file-label="文件" icon="ri-upload-cloud-2-line"
+          title="点击或拖拽文件到此处" description="支持 JPG / PNG / WEBP / BMP / HEIC / HEIF / PDF · 最大 50MB"
+          @select="setFile" @remove="clearFile">
+          <template #preview="{ previewUrl }">
+            <ImageThumb v-if="isImageFile && previewUrl" :src="previewUrl" fit="contain"
+              :apply-rotation="applyImageRotation" :rotation-disabled="isWorking"
+              rotation-hint="确认后将按当前方向识别图片" />
+            <i v-else class="ri-file-pdf-2-line" aria-hidden="true" />
           </template>
-          <template v-else>
-            <div class="file-card">
-              <div class="file-card__preview">
-                <ImageThumb
-                  v-if="isImageFile && previewUrl"
-                  :src="previewUrl"
-                  fit="contain"
-                  :apply-rotation="applyImageRotation"
-                  :rotation-disabled="isWorking"
-                />
-                <i v-else class="ri-file-pdf-2-line"></i>
-              </div>
-              <div class="file-card__info">
-                <div class="file-card__name" :title="file.name">{{ file.name }}</div>
-                <div class="file-card__meta">{{ fileSizeText }}</div>
-              </div>
-              <button class="file-card__close" :disabled="rotating" @click.stop="clearFile" aria-label="移除文件">
-                <i class="ri-close-line"></i>
-              </button>
-            </div>
+          <template #hint>
+            <p class="paste-hint">复制图片后，在此页面按 Ctrl+V（Mac：⌘V）即可添加或替换图片，再点击「开始识别」。</p>
+            <p v-if="isImageFile" class="paste-hint">方向不对？点击图片放大预览，旋转后点击工具栏中的「确认」。</p>
           </template>
-        </div>
-        <p id="ocr-paste-hint" class="paste-hint">复制图片后，在此页面按 Ctrl+V（Mac：⌘V）即可添加或替换图片，再点击「开始识别」。</p>
-        <p v-if="isImageFile" class="paste-hint">方向不对？点击图片放大预览，旋转后点击工具栏中的「确认」。</p>
+        </FileUploadField>
       </section>
 
       <!-- 选项 -->
@@ -591,124 +498,6 @@ onUnmounted(() => {
 
   &:last-child {
     margin-bottom: 0;
-  }
-}
-
-/* dropzone */
-.dropzone {
-  position: relative;
-  border: 2px dashed var(--border-color);
-  border-radius: 12px;
-  padding: 36px 20px;
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 0.2s, background-color 0.2s;
-  background: var(--markdown-body-table-tr-2);
-
-  &:hover {
-    border-color: #9eb4ed;
-  }
-
-  &--active {
-    border-color: #9eb4ed;
-    background-color: rgba(158, 180, 237, 0.08);
-  }
-
-  &--has-file {
-    cursor: default;
-    padding: 16px;
-
-    &:hover {
-      border-color: var(--border-color);
-    }
-  }
-
-  &__input {
-    display: none;
-  }
-
-  &__icon {
-    font-size: 44px;
-    color: #9eb4ed;
-    display: block;
-    margin-bottom: 8px;
-  }
-
-  &__title {
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--text-main);
-    margin-bottom: 6px;
-  }
-
-  &__hint {
-    font-size: 14px;
-    color: var(--summary-50);
-  }
-}
-
-.file-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-
-  &__preview {
-    width: 64px;
-    height: 64px;
-    flex-shrink: 0;
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    i {
-      font-size: 32px;
-      color: #e19eba;
-    }
-  }
-
-  &__info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__name {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text-main);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__meta {
-    margin-top: 4px;
-    font-size: 14px;
-    color: var(--summary-50);
-  }
-
-  &__close {
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: transparent;
-    border-radius: 50%;
-    color: var(--text-main);
-    cursor: pointer;
-    font-size: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background-color 0.2s, color 0.2s;
-
-    &:hover {
-      background-color: rgba(225, 158, 186, 0.15);
-      color: #df1c5f;
-    }
   }
 }
 
@@ -989,14 +778,6 @@ onUnmounted(() => {
     }
   }
 
-  .dropzone {
-    padding: 28px 14px;
-
-    &__icon {
-      font-size: 36px;
-    }
-  }
-
   .result-table {
     font-size: 14px;
 
@@ -1023,12 +804,9 @@ onUnmounted(() => {
 .ocr-page .page-title { margin-top: 20px; }.page-title > span { color: var(--accent); }
 .ocr-card { max-width: none; border-radius: 12px; padding: 24px; background: var(--bg-card); box-shadow: var(--shadow-card); border: 1px solid var(--border-color); }
 .ocr-card__header { align-items: center; margin-bottom: 24px; }.ocr-card__title { font-weight: 700; font-size: 20px; padding-left: 0; }.ocr-card__title::before { display: none; }.ocr-card__subtitle { font-size: 14px; color: var(--text-muted); }
-.dropzone { border: 1px dashed var(--border-color); border-radius: 8px; padding: 46px 20px; background: var(--bg-soft); }.dropzone:hover, .dropzone--active { border-color: var(--accent); background: var(--accent-soft); }.dropzone__icon { color: var(--accent); font-size: 38px; }.dropzone__title { font-size: 17px; font-weight: 600; margin-top: 12px; }.dropzone__hint { color: var(--text-muted); font-size: 14px; margin-top: 8px; }
 .ocr-section { margin-bottom: 27px; }.option-row { padding-block: 8px; }.option-row__label { color: var(--text-secondary); font-size: 14px; }.confidence-value { color: var(--accent); font-size: 14px; }
 .paste-hint { margin: 10px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
-.dropzone--has-file { padding: 18px; }
-.file-card { border-radius: 6px; background: transparent; box-shadow: none; }.file-card__preview { border-radius: 4px; background: transparent; }
 .ocr-page :deep(:is(input, textarea, select):focus) { outline: none; box-shadow: none; }
 .result-section { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--border-color); }.result-table th { color: var(--text-secondary); background: var(--bg-soft); font-weight: 500; }.result-table td { border-color: var(--border-color); }.copy-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-@media (max-width: 700px) { .ocr-page { width: calc(100% - 40px); padding: 0; }.ocr-card { padding: 20px; }.ocr-card__header { flex-wrap: wrap; gap: 15px; }.ocr-card__header-text { flex-basis: 100%; }.ocr-card__action { margin: 0; }.dropzone { padding: 32px 12px; }.dropzone--has-file { padding: 14px; }.dropzone__hint { font-size: 13px; line-height: 1.7; }.option-row__control :deep(.n-radio-group) { display: flex; flex-wrap: wrap; gap: 8px; }.option-row__control :deep(.n-radio__label) { font-size: 14px; } }
+@media (max-width: 700px) { .ocr-page { width: calc(100% - 40px); padding: 0; }.ocr-card { padding: 20px; }.ocr-card__header { flex-wrap: wrap; gap: 15px; }.ocr-card__header-text { flex-basis: 100%; }.ocr-card__action { margin: 0; }.option-row__control :deep(.n-radio-group) { display: flex; flex-wrap: wrap; gap: 8px; }.option-row__control :deep(.n-radio__label) { font-size: 14px; } }
 </style>

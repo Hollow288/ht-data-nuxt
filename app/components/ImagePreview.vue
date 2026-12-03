@@ -17,11 +17,13 @@ const props = withDefaults(defineProps<{
   /** 确认后将当前旋转角度应用到源文件。 */
   applyRotation?: (degrees: number) => Promise<void>
   rotationDisabled?: boolean
+  rotationHint?: string
 }>(), {
   alt: '预览大图',
   minScale: 0.5,
   maxScale: 5,
-  step: 0.25
+  step: 0.25,
+  rotationHint: '确认后将应用当前图片方向'
 })
 
 const emit = defineEmits<{
@@ -181,12 +183,17 @@ onUnmounted(() => {
       >
         <img
           class="image-preview__img"
-          :class="{ 'image-preview__img--dragging': dragging }"
+          :class="{
+            'image-preview__img--dragging': dragging,
+            'image-preview__img--quarter-turn': rotate % 180 !== 0,
+          }"
           :src="src"
           :alt="alt"
           draggable="false"
           :style="{
-            transform: `translate(${x}px, ${y}px) rotate(${rotate}deg) scale(${scale})`,
+            translate: `${x}px ${y}px`,
+            rotate: `${rotate}deg`,
+            scale,
             cursor: scale > 1 ? (dragging ? 'grabbing' : 'grab') : 'default'
           }"
           @click.stop
@@ -229,7 +236,7 @@ onUnmounted(() => {
           </div>
           <template v-if="applyRotation">
             <p v-if="confirmationError" class="image-preview__error" role="alert">{{ confirmationError }}</p>
-            <p v-else class="image-preview__hint">{{ rotationDisabled ? '识别中，暂时无法调整方向' : '确认后将按当前方向识别图片' }}</p>
+            <p v-else class="image-preview__hint">{{ rotationDisabled ? '处理中，暂时无法调整方向' : rotationHint }}</p>
           </template>
         </div>
         <button class="image-preview__close" :disabled="confirming" @click="close" aria-label="关闭预览">
@@ -242,6 +249,8 @@ onUnmounted(() => {
 
 <style scoped lang="scss">
 .image-preview {
+  --preview-width: 90vw;
+  --preview-height: 90vh;
   position: fixed;
   inset: 0;
   z-index: 3000;
@@ -255,24 +264,30 @@ onUnmounted(() => {
   cursor: zoom-out;
 
   &__img {
-    max-width: 90vw;
-    max-height: 90vh;
+    flex: none;
+    max-width: var(--preview-width);
+    max-height: var(--preview-height);
     object-fit: contain;
     border-radius: 6px;
     box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
     transform-origin: center center;
-    transition: transform 0.15s ease;
-    will-change: transform;
+    transition: translate 0.15s ease, scale 0.15s ease;
     user-select: none;
     -webkit-user-drag: none;
 
     &--dragging {
       transition: none;
     }
+
+    // 布局尺寸在旋转前计算，横竖互换时也要交换可用宽高。
+    &--quarter-turn {
+      max-width: var(--preview-height);
+      max-height: var(--preview-width);
+    }
   }
 
-  &--editable &__img {
-    max-height: calc(90vh - 110px);
+  &--editable {
+    --preview-height: max(1px, calc(90vh - 110px));
   }
 
   &__controls {
