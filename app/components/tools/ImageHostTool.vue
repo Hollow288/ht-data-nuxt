@@ -7,7 +7,7 @@ import FileUploadField from '~/components/FileUploadField.vue'
 import ImageThumb from '~/components/ImageThumb.vue'
 
 interface Quota { limit: number; remaining: number; resetAt: string }
-interface UploadResult { path: string; expiresAt: string; quota: Quota }
+interface UploadResult { url: string; expiresAt: string; quota: Quota }
 interface UploadedImage { url: string; name: string; expiresAt: string; uploadedAt: number }
 
 const retentionOptions = [7, 15, 30]
@@ -39,11 +39,21 @@ let historyTimer: number | undefined
 let originalFile: File | undefined
 let appliedRotation = 0
 
+function isValidImageUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:')
+      && !parsed.pathname.startsWith('/hotta-api/image-host/files/')
+  } catch {
+    return false
+  }
+}
+
 function parseHistoryRecord(record: string): UploadedImage | undefined {
   try {
     const image = JSON.parse(record) as Partial<UploadedImage> | null
     if (typeof image?.url === 'string'
-      && image.url.startsWith(window.location.origin + '/hotta-api/image-host/files/')
+      && isValidImageUrl(image.url)
       && typeof image.name === 'string'
       && typeof image.expiresAt === 'string' && Number.isFinite(Date.parse(image.expiresAt))
       && typeof image.uploadedAt === 'number' && Number.isFinite(image.uploadedAt)) {
@@ -156,9 +166,13 @@ async function upload() {
       error.value = response.msg || '上传失败，请稍后再试。'
       return
     }
+    if (!isValidImageUrl(response.data.url)) {
+      error.value = '返回的图片链接无效。'
+      return
+    }
     quota.value = response.data.quota
     const image = {
-      url: new URL('/hotta-api/' + response.data.path, window.location.origin).href,
+      url: response.data.url,
       name: selected.name,
       expiresAt: response.data.expiresAt,
       uploadedAt: Date.now(),
