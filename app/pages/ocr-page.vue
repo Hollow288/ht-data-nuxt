@@ -282,13 +282,9 @@ onUnmounted(() => {
         <FileUploadField :file="file" :accept="ACCEPT_EXT.map(ext => '.' + ext).join(',')" :disabled="rotating" :paste-enabled="!isWorking"
           compact file-label="文件" icon="ri-upload-cloud-2-line"
           title="点击或拖拽文件到此处" description="支持 JPG / PNG / WEBP / BMP / HEIC / HEIF / PDF · 最大 50MB"
+          :apply-rotation="applyImageRotation" :rotation-disabled="isWorking"
+          rotation-hint="确认后将按当前方向识别图片"
           @select="setFile" @remove="clearFile">
-          <template #preview="{ previewUrl }">
-            <ImageThumb v-if="isImageFile && previewUrl" :src="previewUrl" fit="contain"
-              :apply-rotation="applyImageRotation" :rotation-disabled="isWorking"
-              rotation-hint="确认后将按当前方向识别图片" />
-            <i v-else class="ri-file-pdf-2-line" aria-hidden="true" />
-          </template>
           <template #hint>
             <p class="paste-hint">复制图片后，在此页面按 Ctrl+V（Mac：⌘V）即可添加或替换图片，再点击「开始识别」。</p>
             <p v-if="isImageFile" class="paste-hint">方向不对？点击图片放大预览，旋转后点击工具栏中的「确认」。</p>

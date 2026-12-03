@@ -120,6 +120,7 @@ useSeoMeta({ title: () => (activeCategory.value ? activeCategory.value.name + 'æ
   .hotta-detail :deep(.gallery-container__row:first-child) { flex-direction: column; gap: 14px; }
   .hotta-detail :deep(.gallery-container__row:first-child > *) { width: 100%; }
   .hotta-detail :deep(.gallery-card__image) { width: 100px; }
+  .hotta-detail :deep(.gallery-container__row:first-child .gallery-card__image) { display: block; margin-inline: auto; }
 }
 </style>
 

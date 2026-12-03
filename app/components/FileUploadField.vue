@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ImageThumb from '~/components/ImageThumb.vue'
+
 const props = withDefaults(defineProps<{
   file?: File | null
   accept?: string
@@ -9,6 +11,9 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   compact?: boolean
   pasteEnabled?: boolean
+  applyRotation?: (degrees: number) => Promise<void>
+  rotationDisabled?: boolean
+  rotationHint?: string
 }>(), {
   icon: 'ri-image-add-line',
   fileLabel: '图片',
@@ -20,7 +25,6 @@ const emit = defineEmits<{
   remove: []
 }>()
 defineSlots<{
-  preview?: (props: { file: File; previewUrl: string }) => unknown
   meta?: (props: { file: File }) => unknown
   actions?: (props: { file: File; disabled: boolean; choose: () => void; remove: () => void }) => unknown
   hint?: () => unknown
@@ -112,10 +116,10 @@ onUnmounted(() => document.removeEventListener('paste', onPaste))
       </button>
       <div v-else class="file-upload__selected">
         <div class="file-upload__preview">
-          <slot name="preview" :file="file" :preview-url="previewUrl">
-            <img v-if="previewUrl" :src="previewUrl" alt="所选图片预览" draggable="false" />
-            <i v-else :class="/\.pdf$/i.test(file.name) ? 'ri-file-pdf-2-line' : 'ri-file-line'" aria-hidden="true" />
-          </slot>
+          <ImageThumb v-if="previewUrl" :src="previewUrl" alt="所选图片预览" fit="contain"
+            :apply-rotation="applyRotation" :rotation-disabled="disabled || rotationDisabled"
+            :rotation-hint="rotationHint" />
+          <i v-else :class="/\.pdf$/i.test(file.name) ? 'ri-file-pdf-2-line' : 'ri-file-line'" aria-hidden="true" />
         </div>
         <div class="file-upload__toolbar">
           <div class="file-upload__info">
@@ -124,9 +128,6 @@ onUnmounted(() => document.removeEventListener('paste', onPaste))
           </div>
           <div class="file-upload__actions">
             <slot name="actions" :file="file" :disabled="disabled" :choose="choose" :remove="remove">
-              <button type="button" :title="`更换${fileLabel}`" :aria-label="`更换${fileLabel}`" :disabled="disabled" @click="choose">
-                <i class="ri-image-add-line" aria-hidden="true" />
-              </button>
               <button type="button" :title="`移除${fileLabel}`" :aria-label="`移除${fileLabel}`" :disabled="disabled" @click="remove">
                 <i class="ri-close-line" aria-hidden="true" />
               </button>
@@ -150,8 +151,7 @@ onUnmounted(() => document.removeEventListener('paste', onPaste))
 .file-upload__trigger > small { color: var(--text-muted); font-size: 13px; }
 .file-upload__selected { display: grid; grid-template-rows: minmax(0, 1fr) 44px; height: var(--file-upload-height); }
 .file-upload__preview { display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
-.file-upload__preview > img { width: 100%; height: 100%; min-height: 0; padding: 12px; object-fit: contain; }
-.file-upload__preview > i, .file-upload__preview > :slotted(i) { color: var(--accent); font-size: 28px; }
+.file-upload__preview > i { color: var(--accent); font-size: 28px; }
 .file-upload__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 8px 0 12px; border-top: 1px solid var(--border-color); background: var(--bg-card); }
 .file-upload__info { min-width: 0; }
 .file-upload__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 18px; color: var(--text-secondary); }
@@ -164,7 +164,6 @@ onUnmounted(() => document.removeEventListener('paste', onPaste))
 .file-upload--compact { --file-upload-height: 192px; }
 .file-upload--compact .file-upload__selected { grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto; align-items: center; gap: 12px; height: auto; padding: 14px; }
 .file-upload--compact .file-upload__preview { width: 64px; height: 64px; border: 1px solid var(--border-color); border-radius: 5px; background: var(--bg-card); }
-.file-upload--compact .file-upload__preview > img { padding: 0; }
 .file-upload--compact .file-upload__toolbar { padding: 0; border: 0; background: transparent; }
 @media (max-width: 700px) {
   .file-upload { --file-upload-height: 190px; }

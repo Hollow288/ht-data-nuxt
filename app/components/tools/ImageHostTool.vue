@@ -4,7 +4,6 @@ import type { BaseRes } from '~/types/api'
 import { BaseAPI } from '~/utils/api'
 import { rotateImage } from '~/utils/image-rotation'
 import FileUploadField from '~/components/FileUploadField.vue'
-import ImageThumb from '~/components/ImageThumb.vue'
 
 interface Quota { limit: number; remaining: number; resetAt: string }
 interface UploadResult { url: string; expiresAt: string; quota: Quota }
@@ -221,12 +220,11 @@ onUnmounted(() => {
 
         <FileUploadField :file="file" :accept="supportedTypes.join(',')" :disabled="isWorking" compact paste-enabled
           icon="ri-upload-cloud-2-line" title="点击、拖拽或粘贴图片" description="JPG、PNG、GIF、WebP · 单张最大 10 MB"
+          :apply-rotation="applyImageRotation" :rotation-disabled="isWorking"
+          rotation-hint="确认后将按当前方向上传图片"
           @select="selectFile" @remove="clearFile">
-          <template #preview="{ previewUrl }">
-            <ImageThumb v-if="previewUrl" :src="previewUrl" alt="所选图片预览" fit="contain"
-              :apply-rotation="applyImageRotation" :rotation-disabled="isWorking"
-              rotation-hint="确认后将按当前方向上传图片" />
-            <i v-else class="ri-file-line" aria-hidden="true" />
+          <template #hint>
+            <p class="paste-hint">复制图片后，在此页面按 Ctrl+V（Mac：⌘V）即可添加或替换图片，再点击「开始上传」。</p>
           </template>
         </FileUploadField>
 
@@ -304,6 +302,7 @@ onUnmounted(() => {
 .submit-image { min-width: 104px; flex-shrink: 0; }
 .upload-quota { color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
 .upload-heading .upload-quota { margin-top: 4px; }
+.paste-hint { margin: 10px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
 .history-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .image-icon-button { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--text-secondary); font-size: 17px; }
 .image-icon-button:hover, .image-icon-button:focus-visible { color: var(--accent); background: var(--accent-soft); }
