@@ -15,9 +15,14 @@ let requestVersion = 0
 const selectedDate = computed(() => typeof route.query.date === 'string' ? route.query.date : '')
 const selectedTag = computed(() => typeof route.query.tag === 'string' ? route.query.tag : '')
 const hasFilter = computed(() => !!(selectedDate.value || selectedTag.value))
+const sortedArticles = computed(() => [...articles.value].sort((a, b) =>
+  b.createdAt.localeCompare(a.createdAt) || b.blogId - a.blogId
+))
+const pinnedArticles = computed(() => sortedArticles.value.filter(article => article.pinned))
 const groups = computed(() => {
   const grouped = new Map<string, BlogItem[]>()
-  for (const article of [...articles.value].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+  for (const article of sortedArticles.value) {
+    if (article.pinned) continue
     const year = article.createdAt.slice(0, 4)
     if (!grouped.has(year)) grouped.set(year, [])
     grouped.get(year)!.push(article)
@@ -38,11 +43,15 @@ async function loadArticles(append = false) {
       : selectedDate.value
         ? ['blog/blog-date-list/' + encodeURIComponent(selectedDate.value)]
         : months.map(month => 'blog/blog-date-list/' + encodeURIComponent(month.yearMonth))
+    if (!hasFilter.value && !append) urls.push('blog/pinned')
     if (!urls.length) return
     const responses = await Promise.all(urls.map(url => BaseAPI.apiGet<BlogDateListRes>(url)))
     if (version !== requestVersion) return
-    const rows = responses.flatMap(response => response.data ?? [])
-    articles.value = append ? [...articles.value, ...rows.filter(row => !articles.value.some(existing => existing.blogId === row.blogId))] : rows
+    const articlesById = new Map(articles.value.map(article => [article.blogId, article]))
+    for (const response of responses) {
+      for (const article of response.data ?? []) articlesById.set(article.blogId, article)
+    }
+    articles.value = [...articlesById.values()]
     if (!hasFilter.value) loadedMonths.value += months.length
   } catch { if (version === requestVersion) failed.value = true }
   finally { if (version === requestVersion) loading.value = false }
@@ -76,7 +85,8 @@ onUnmounted(() => { requestVersion++ })
         <section v-if="dates.length" class="filter-section"><h2><i class="ri-archive-line" aria-hidden="true" />时间归档</h2><div class="archive-list"><button v-for="date in dates" :key="date.yearMonth" :class="{ selected: selectedDate === date.yearMonth }" @click="filterBy('date', date.yearMonth)"><span>{{ date.yearMonth.replace('-', ' / ') }}</span><span>{{ date.count }}</span></button></div></section>
       </aside>
       <section class="journal-content" aria-label="文章列表" :aria-busy="loading">
-        <div class="journal-toolbar"><span>{{ resultLabel }}</span><button v-if="hasFilter" class="quiet-button" @click="filterBy()">清除筛选 <i class="ri-close-line" aria-hidden="true" /></button><span v-else>按发布时间排序 <i class="ri-sort-desc" aria-hidden="true" /></span></div>
+        <div class="journal-toolbar"><span>{{ resultLabel }}</span><button v-if="hasFilter" class="quiet-button" @click="filterBy()">清除筛选 <i class="ri-close-line" aria-hidden="true" /></button><span v-else>{{ pinnedArticles.length ? '置顶优先' : '按发布时间排序' }} <i class="ri-sort-desc" aria-hidden="true" /></span></div>
+        <ArticleList v-if="pinnedArticles.length" :articles="pinnedArticles" />
         <template v-if="groups.length"><div v-for="group in groups" :key="group.year" class="year-group"><h2 class="year-title">{{ group.year }}<span>年</span></h2><ArticleList :articles="group.posts" /></div></template>
         <div v-if="loading" class="journal-loading" role="status" aria-label="正在加载文章"><div v-for="n in 3" :key="n"><span class="skeleton-line" /><span class="skeleton-line" /><span class="skeleton-line" /></div></div>
         <div v-else-if="failed" class="empty-state" role="status"><i class="ri-cloud-line" aria-hidden="true" /><p>文章加载失败，请稍后重试。</p><button class="secondary-button" @click="dates.length ? loadArticles(articles.length > 0) : initialize()"><i class="ri-refresh-line" aria-hidden="true" />重新加载</button></div>

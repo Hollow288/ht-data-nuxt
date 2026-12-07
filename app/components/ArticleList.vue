@@ -11,7 +11,11 @@ function tags(value: string) { return (value ?? '').split(',').map(item => item.
       <div class="article-copy">
         <h3>{{ article.title }}</h3>
         <p v-if="article.summary && !compact">{{ article.summary }}</p>
-        <div class="article-meta"><time :datetime="article.createdAt" class="article-date"><i class="ri-calendar-line" aria-hidden="true" />{{ dateLabel(article.createdAt) }}</time><div v-if="tags(article.tags).length" class="article-tags"><span v-for="tag in tags(article.tags)" :key="tag">{{ tag }}</span></div></div>
+        <div class="article-meta">
+          <span v-if="article.pinned" class="article-pin"><i class="ri-pushpin-line" aria-hidden="true" />置顶</span>
+          <time :datetime="article.createdAt" class="article-date"><i class="ri-calendar-line" aria-hidden="true" />{{ dateLabel(article.createdAt) }}</time>
+          <div v-if="tags(article.tags).length" class="article-tags"><span v-for="tag in tags(article.tags)" :key="tag">{{ tag }}</span></div>
+        </div>
       </div>
       <i class="ri-arrow-right-up-line article-arrow" aria-hidden="true" />
     </NuxtLink>
@@ -25,6 +29,7 @@ function tags(value: string) { return (value ?? '').split(',').map(item => item.
 .article-copy h3 { font-size: 20px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; transition: color .2s; }
 .article-copy > p { margin-top: 10px; color: var(--text-secondary); font-size: 16px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
+.article-pin { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 600; white-space: nowrap; }
 .article-date { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .article-date > i { font-size: 14px; }
 .article-tags { display: flex; flex-wrap: wrap; gap: 12px; }

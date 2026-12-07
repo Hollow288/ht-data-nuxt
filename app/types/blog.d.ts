@@ -12,6 +12,7 @@ export interface BlogItem {
     summary: string
     tags: string
     createdAt: string
+    pinned?: boolean
 }
 export type BlogDateListRes = BaseRes<BlogItem[]>
 
