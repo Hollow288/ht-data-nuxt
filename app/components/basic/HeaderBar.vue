@@ -2,8 +2,8 @@
 import { siteNav } from '~/data/site'
 import { links } from '~/data/links'
 import SiteSearch from '~/components/SiteSearch.vue'
+import ThemePicker from '~/components/basic/ThemePicker.vue'
 const route = useRoute()
-const colorMode = useColorMode()
 const searchRef = ref<InstanceType<typeof SiteSearch> | null>(null)
 const mobileMenuDialog = ref<HTMLDialogElement | null>(null)
 const mobileMenuOpen = ref(false)
@@ -16,7 +16,6 @@ function isActive(to: string) {
   if (to === '/tools') return route.path === '/tools' || route.path.startsWith('/tools/') || route.path === '/ocr-page'
   return route.path.startsWith(to)
 }
-function toggleTheme() { colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark' }
 function resetMobileMenu() {
   mobileMenuOpen.value = false
   if (previousBodyOverflow !== null) {
@@ -63,9 +62,7 @@ onUnmounted(() => {
       <div class="header-actions">
         <button class="search-trigger" aria-label="搜索本站（Ctrl K）" @click="searchRef?.open()"><i class="ri-search-line" aria-hidden="true" /><span>搜索</span><kbd>⌘ K</kbd></button>
         <span class="action-divider" />
-        <button class="header-icon theme-trigger" aria-label="切换明暗主题" title="切换明暗主题" @click="toggleTheme">
-          <ClientOnly><i :class="colorMode.value === 'dark' ? 'ri-moon-line' : 'ri-sun-line'" aria-hidden="true" /><template #fallback><i class="ri-sun-line" aria-hidden="true" /></template></ClientOnly>
-        </button>
+        <ThemePicker class="desktop-theme-picker" />
         <a v-if="githubLink" :href="githubLink.url" class="header-icon github-link" target="_blank" rel="noopener noreferrer" aria-label="访问我的 GitHub"><i class="ri-github-line" aria-hidden="true" /></a>
         <button type="button" class="header-icon mobile-menu-trigger" aria-label="打开网站菜单" aria-haspopup="dialog" aria-controls="mobile-site-menu" :aria-expanded="mobileMenuOpen" @click="openMobileMenu"><i class="ri-menu-line" aria-hidden="true" /></button>
       </div>
@@ -82,7 +79,7 @@ onUnmounted(() => {
           </NuxtLink>
         </nav>
         <div class="mobile-menu-tools">
-          <button type="button" class="mobile-menu-tool" aria-label="切换明暗主题" @click="toggleTheme"><ClientOnly><i :class="colorMode.value === 'dark' ? 'ri-moon-line' : 'ri-sun-line'" aria-hidden="true" /><template #fallback><i class="ri-sun-line" aria-hidden="true" /></template></ClientOnly><span>切换主题</span></button>
+          <ThemePicker v-if="mobileMenuOpen" mobile />
           <a v-if="githubLink" :href="githubLink.url" class="mobile-menu-tool" target="_blank" rel="noopener noreferrer" aria-label="访问我的 GitHub"><i class="ri-github-line" aria-hidden="true" /><span>GitHub</span><i class="ri-arrow-right-up-line" aria-hidden="true" /></a>
         </div>
       </div>
@@ -128,16 +125,17 @@ kbd { margin-left: 3px; font-size: 12px; border: 1px solid var(--border-color); 
 .mobile-menu-nav a > i:last-child { color: var(--text-muted); font-size: 20px; }
 .mobile-menu-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 17px; line-height: 1.5; }
 .mobile-menu-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
-.mobile-menu-tools { display: flex; flex-shrink: 0; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-inline: 20px; padding: 14px 0 max(18px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-color); }
-.mobile-menu-tool { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-secondary); font-size: 14px; }
+.mobile-menu-tools { display: flex; flex-shrink: 0; align-items: center; gap: 16px; margin-inline: 20px; padding: 12px 0 max(16px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-color); }
+.mobile-menu-tool { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-inline-start: auto; color: var(--text-secondary); font-size: 14px; }
 .mobile-menu-tool > i { font-size: 20px; }
+.mobile-menu-tool > i:last-child { color: var(--text-muted); font-size: 15px; }
 .mobile-menu-tool:hover { color: var(--accent); }
 @media (max-width: 1100px) { .header-inner { gap: 24px; } .site-nav { gap: 22px; } .search-trigger span, kbd, .github-link { display: none; } .header-actions { gap: 8px; } .search-trigger { justify-content: center; width: 38px; height: 40px; padding: 0; } }
 @media (max-width: 700px) {
   .header-inner { min-height: 65px; justify-content: space-between; gap: 8px; }
   .site-brand { min-width: 0; font-size: 18px; gap: 8px; }
   .brand-mark { width: 23px; }
-  .site-nav, .theme-trigger, .action-divider { display: none; }
+  .site-nav, .desktop-theme-picker, .action-divider { display: none; }
   .header-actions { flex-shrink: 0; gap: 6px; }
   .mobile-menu-trigger { display: inline-flex; width: 40px; height: 40px; font-size: 25px; }
 }
