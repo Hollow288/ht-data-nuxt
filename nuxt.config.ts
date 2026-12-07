@@ -32,7 +32,7 @@ export default defineNuxtConfig({
   css: ['~/assets/css/global.css',
     'remixicon/fonts/remixicon.css'],
   colorMode: {
-    preference: 'light', // 默认设为亮色，不自动跟随系统
+    preference: 'system', // 默认跟随系统明暗主题
     fallback: 'light',
     classSuffix: '',     // 这样 html 上的类名是 .dark 而不是 .dark-mode
     storageKey: 'nuxt-color-mode'
