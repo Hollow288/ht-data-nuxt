@@ -53,7 +53,7 @@ onUnmounted(() => {
   <header class="site-header">
     <div class="header-inner site-width">
       <NuxtLink to="/" class="site-brand" aria-label="Hollow’s Space 首页">
-        <svg class="brand-mark" width="26" height="30" viewBox="0 0 28 32" fill="none" aria-hidden="true"><path d="M14 27V12M14 20C4 21 3 12 4 7C11 7 15 12 14 20ZM14 15C14 6 20 3 25 4C26 11 22 16 14 15Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <svg class="brand-mark" width="26" height="30" viewBox="0 0 28 32" fill="none" aria-hidden="true"><path id="header-brand-mark" d="M14 27V12M14 20C4 21 3 12 4 7C11 7 15 12 14 20ZM14 15C14 6 20 3 25 4C26 11 22 16 14 15Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
         <span>Hollow<span class="brand-light">’s Space</span><span class="brand-dot">.</span></span>
       </NuxtLink>
       <nav class="site-nav" aria-label="主导航">
@@ -67,15 +67,19 @@ onUnmounted(() => {
         <button type="button" class="header-icon mobile-menu-trigger" aria-label="打开网站菜单" aria-haspopup="dialog" aria-controls="mobile-site-menu" :aria-expanded="mobileMenuOpen" @click="openMobileMenu"><i class="ri-menu-line" aria-hidden="true" /></button>
       </div>
     </div>
-    <dialog id="mobile-site-menu" ref="mobileMenuDialog" class="mobile-menu-dialog" aria-labelledby="mobile-menu-title" @close="resetMobileMenu" @click="event => { if (event.target === event.currentTarget) closeMobileMenu() }">
+    <dialog id="mobile-site-menu" ref="mobileMenuDialog" class="mobile-menu-dialog" aria-label="网站导航" @close="resetMobileMenu" @click="event => { if (event.target === event.currentTarget) closeMobileMenu() }">
       <div class="mobile-menu-panel">
         <div class="mobile-menu-heading">
-          <h2 id="mobile-menu-title">网站导航</h2>
+          <h2 class="mobile-menu-brand">
+            <svg class="brand-mark" width="20" height="23" viewBox="0 0 28 32" fill="none" aria-hidden="true"><use href="#header-brand-mark" /></svg>
+            <span>Hollow<span class="brand-light">’s Space</span><span class="brand-dot">.</span></span>
+          </h2>
           <button type="button" class="header-icon" aria-label="关闭网站菜单" autofocus @click="closeMobileMenu"><i class="ri-close-line" aria-hidden="true" /></button>
         </div>
         <nav class="mobile-menu-nav" aria-label="移动端主导航">
           <NuxtLink v-for="item in siteNav" :key="item.to" :to="item.to" :class="{ 'is-active': isActive(item.to) }" :aria-current="isActive(item.to) ? 'page' : undefined" @click="closeMobileMenu">
-            <i :class="item.icon" aria-hidden="true" /><span class="mobile-menu-copy"><span>{{ item.label }}</span><small>{{ item.description }}</small></span><i class="ri-arrow-right-s-line" aria-hidden="true" />
+            <i :class="item.icon" aria-hidden="true" />
+            <span>{{ item.label }}</span>
           </NuxtLink>
         </nav>
         <div class="mobile-menu-tools">
@@ -109,22 +113,44 @@ onUnmounted(() => {
 kbd { margin-left: 3px; font-size: 12px; border: 1px solid var(--border-color); padding: 1px 4px; border-radius: 3px; }
 .action-divider { height: 16px; width: 1px; background: var(--border-color); }
 .mobile-menu-trigger { display: none; }
-.mobile-menu-dialog { position: fixed; inset: 0 0 0 auto; width: min(360px, 88vw); height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; border-left: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-main); box-shadow: -10px 0 40px #0002; opacity: 0; transform: translateX(100%); transition: opacity .25s ease, transform .25s ease, display .25s allow-discrete, overlay .25s allow-discrete; }
-.mobile-menu-dialog[open] { opacity: 1; transform: translateX(0); }
-.mobile-menu-dialog::backdrop { background: #0006; backdrop-filter: blur(2px); }
-@starting-style { .mobile-menu-dialog[open] { opacity: 0; transform: translateX(100%); } }
-.mobile-menu-panel { display: flex; flex-direction: column; height: 100%; }
-.mobile-menu-heading { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px; padding: max(18px, env(safe-area-inset-top, 0px)) 20px 18px; border-bottom: 1px solid var(--border-color); }
-.mobile-menu-heading h2 { font-size: 21px; font-weight: 600; }
-.mobile-menu-heading .header-icon { flex-shrink: 0; font-size: 25px; }
-.mobile-menu-nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 20px; }
-.mobile-menu-nav a { display: grid; grid-template-columns: 24px minmax(0, 1fr) 16px; align-items: center; gap: 13px; padding: 10px 8px 10px 13px; border-left: 2px solid transparent; }
-.mobile-menu-nav a:hover { background: var(--bg-soft); }
-.mobile-menu-nav a.is-active { border-left-color: var(--accent); color: var(--accent); }
-.mobile-menu-nav a > i:first-child { color: var(--accent); font-size: 23px; }
-.mobile-menu-nav a > i:last-child { color: var(--text-muted); font-size: 20px; }
-.mobile-menu-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 17px; line-height: 1.5; }
-.mobile-menu-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.mobile-menu-dialog {
+  --drawer-top: max(10px, env(safe-area-inset-top, 0px));
+  --drawer-right: max(10px, env(safe-area-inset-right, 0px));
+  --drawer-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  inset: var(--drawer-top) var(--drawer-right) auto auto;
+  width: clamp(224px, 76vw, 280px);
+  height: calc(100dvh - var(--drawer-top) - var(--drawer-bottom));
+  max-width: calc(100vw - var(--drawer-right) - 14px);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-body);
+  color: var(--text-main);
+  box-shadow: 0 12px 36px #0003;
+  opacity: 0;
+  transform: translateX(18px);
+  transition: opacity .2s ease, transform .2s ease, display .2s allow-discrete, overlay .2s allow-discrete;
+}
+.mobile-menu-dialog[open] { display: flex; flex-direction: column; opacity: 1; transform: translateX(0); }
+.mobile-menu-dialog::backdrop { background: #0005; }
+@starting-style { .mobile-menu-dialog[open] { opacity: 0; transform: translateX(18px); } }
+.mobile-menu-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.mobile-menu-heading { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 5px 20px; }
+.mobile-menu-brand { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--text-main); font-size: 16px; letter-spacing: 0; }
+.mobile-menu-brand .brand-mark { flex: none; width: 20px; }
+.mobile-menu-heading .header-icon { flex-shrink: 0; width: 44px; height: 44px; font-size: 22px; }
+.mobile-menu-nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 20px 4px; }
+.mobile-menu-nav a { display: grid; grid-template-columns: 20px minmax(0, 1fr) 12px; align-items: center; gap: 9px; min-height: 44px; padding-block: 4px; color: var(--text-secondary); font-size: 15px; font-weight: 500; }
+.mobile-menu-nav a + a { border-top: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent); }
+.mobile-menu-nav a:hover, .mobile-menu-nav a.is-active { color: var(--accent); }
+.mobile-menu-nav a.is-active { font-weight: 600; }
+.mobile-menu-nav a.is-active::after { content: ''; justify-self: center; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.mobile-menu-nav a:focus-visible { outline-offset: -2px; }
+.mobile-menu-nav a > i { font-size: 18px; line-height: 1; }
 .mobile-menu-tools { display: flex; flex-shrink: 0; align-items: center; gap: 16px; margin-inline: 20px; padding: 12px 0 max(16px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-color); }
 .mobile-menu-tool { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-inline-start: auto; color: var(--text-secondary); font-size: 14px; }
 .mobile-menu-tool > i { font-size: 20px; }
