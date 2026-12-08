@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { renderArticleSummary } from '~/utils/articleMarkdown'
 import type { BlogItem } from '~/types/blog'
 defineProps<{ articles: BlogItem[]; compact?: boolean }>()
 function dateLabel(date: string) { return date?.slice(0, 10).replaceAll('-', '.') ?? '' }
 function tags(value: string) { return (value ?? '').split(',').map(item => item.trim()).filter(Boolean) }
+function summaryHtml(value: string) { return value ? renderArticleSummary(value) : '' }
 </script>
 
 <template>
@@ -10,7 +12,7 @@ function tags(value: string) { return (value ?? '').split(',').map(item => item.
     <NuxtLink v-for="article in articles" :key="article.blogId" :to="{ path: '/markdown-page', query: { articleId: article.blogId } }" class="article-row">
       <div class="article-copy">
         <h3>{{ article.title }}</h3>
-        <p v-if="article.summary && !compact">{{ article.summary }}</p>
+        <p v-if="!compact && summaryHtml(article.summary)" v-html="summaryHtml(article.summary)" />
         <div class="article-meta">
           <span v-if="article.pinned" class="article-pin"><i class="ri-pushpin-line" aria-hidden="true" />置顶</span>
           <time :datetime="article.createdAt" class="article-date"><i class="ri-calendar-line" aria-hidden="true" />{{ dateLabel(article.createdAt) }}</time>
@@ -27,7 +29,10 @@ function tags(value: string) { return (value ?? '').split(',').map(item => item.
 .article-row { display: flex; align-items: start; gap: 20px; padding: 22px; border-bottom: 1px solid var(--border-color); background: transparent; }
 .article-copy { flex: 1; min-width: 0; }
 .article-copy h3 { font-size: 20px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; transition: color .2s; }
-.article-copy > p { margin-top: 10px; color: var(--text-secondary); font-size: 16px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.article-copy > p { margin-top: 10px; color: var(--text-secondary); font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.article-copy > p :deep(strong) { color: var(--text-main); font-weight: 600; }
+.article-copy > p :deep(code) { padding: .12em .35em; border-radius: 3px; background: var(--bg-soft); color: var(--accent); font-family: Consolas, 'SFMono-Regular', 'Courier New', monospace; font-size: .88em; }
+.article-copy > p :deep(s) { color: var(--text-muted); }
 .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
 .article-pin { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 600; white-space: nowrap; }
 .article-date { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }

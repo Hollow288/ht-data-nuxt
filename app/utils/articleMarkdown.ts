@@ -79,3 +79,26 @@ export function createArticleMarkdown() {
   }
   return md
 }
+
+function createSummaryMarkdown() {
+  // Summaries render inside a card link (<NuxtLink><p>), so keep inline phrasing only and avoid nested <a>/<img>.
+  const md = new MarkdownIt({ html: false, linkify: false, breaks: false })
+    .use(cjkFriendly)
+  md.renderer.rules.link_open = () => ''
+  md.renderer.rules.link_close = () => ''
+  md.renderer.rules.image = (tokens, index, options, env, self) =>
+    md.utils.escapeHtml(self.renderInlineAsText(tokens[index]?.children ?? [], options, env))
+  md.renderer.rules.softbreak = () => ' '
+  md.renderer.rules.hardbreak = () => ' '
+  return md
+}
+
+let summaryMarkdown: MarkdownIt | undefined
+
+/** Render basic inline Markdown for article list summaries safely inside `<NuxtLink><p>`. */
+export function renderArticleSummary(summary: string) {
+  const source = summary?.trim() ?? ''
+  if (!source) return ''
+  summaryMarkdown ??= createSummaryMarkdown()
+  return summaryMarkdown.renderInline(source)
+}

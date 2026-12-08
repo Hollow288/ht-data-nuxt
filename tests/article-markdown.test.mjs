@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createArticleMarkdown } from '../app/utils/articleMarkdown.ts'
+import { createArticleMarkdown, renderArticleSummary } from '../app/utils/articleMarkdown.ts'
 import { markdownHeadingId, markdownHeadingText } from '../app/utils/markdown.ts'
 
 test('renders all five GitHub alerts with a title and formatted content', () => {
@@ -121,4 +121,30 @@ test('heading text is shared with the directory, including formatted math', () =
     ? [markdownHeadingText(tokens[index + 1])] : [])
   assert.deepEqual(headings, ['磁盘页（Page）与 bh', '磁盘页（Page）与 bh'])
   assert.deepEqual(headings.map(text => markdownHeadingId(text, counts)), ['磁盘页（page）与-bh', '磁盘页（page）与-bh-1'])
+})
+
+test('renders basic inline Markdown in article summaries, including CJK emphasis and nested inline code', () => {
+  const html = renderArticleSummary(
+    '梳理 Java 中 `volatile` 与 `synchronized` 的核心作用，拆解三大底层机制：**指令重排与内存屏障**、**CAS 无锁并发**以及 **`synchronized` 锁升级**，辅以 *示例* 与 ~~旧方案~~。'
+  )
+  assert.match(html, /<code>volatile<\/code>/)
+  assert.match(html, /<strong>指令重排与内存屏障<\/strong>、<strong>CAS 无锁并发<\/strong>/)
+  assert.match(html, /<strong><code>synchronized<\/code> 锁升级<\/strong>/)
+  assert.match(html, /<em>示例<\/em>/)
+  assert.match(html, /<s>旧方案<\/s>/)
+  assert.ok(!html.includes('**'))
+  assert.ok(!html.includes('<p>'))
+})
+
+test('summary renderer escapes raw HTML and flattens links, images and line breaks safely inside card links', () => {
+  const html = renderArticleSummary(
+    '参考 [Java **内存模型**](https://example.com)、[链接](javascript:alert(1)) 与 ![架构图](https://example.com/a.png)，处理 List<String> 和 <script>alert(1)</script>\n下一行'
+  )
+  assert.ok(html.includes('参考 Java <strong>内存模型</strong>、[链接](javascript:alert(1)) 与 架构图'))
+  assert.ok(html.includes('List&lt;String&gt;'))
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt; 下一行'))
+  assert.ok(!html.includes('<a'))
+  assert.ok(!html.includes('<img'))
+  assert.ok(!html.includes('<script>'))
+  assert.equal(renderArticleSummary('   '), '')
 })
