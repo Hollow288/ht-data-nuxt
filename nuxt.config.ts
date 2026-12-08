@@ -1,6 +1,4 @@
 // nuxt.config.ts
-import tsconfigPaths from 'vite-tsconfig-paths'
-
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -12,6 +10,8 @@ export default defineNuxtConfig({
     }
   },
   nitro: {
+    // Keep Prism's language registrations when bundling the server.
+    moduleSideEffects: ['prismjs/components/'],
     devProxy: {
       '/hotta-api': {
         target: process.env.NUXT_DEV_API_TARGET || 'http://127.0.0.1:5777/api/v1/',
@@ -20,7 +20,12 @@ export default defineNuxtConfig({
     }
   },
   vite: {
-    plugins: [tsconfigPaths()],
+    build: {
+      rolldownOptions: {
+        // Prism 1 language modules reference a global. Give the bundler an explicit dependency.
+        transform: { inject: { Prism: ['prismjs', 'default'] } }
+      }
+    },
     optimizeDeps: {
       include: ['naive-ui']
     },

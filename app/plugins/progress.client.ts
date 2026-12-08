@@ -1,9 +1,8 @@
 import { defineNuxtPlugin } from '#app'
-import { useRouter } from 'vue-router'
 import { useProgressStore } from '~/stores/progress'
 
 export default defineNuxtPlugin((nuxtApp) => {
-    const router = useRouter()
+    const router = nuxtApp.$router
     const progress = useProgressStore()
 
 
