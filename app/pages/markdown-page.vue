@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createArticleMarkdown } from '~/utils/articleMarkdown'
+import { createArticleMarkdown, renderArticleSummary } from '~/utils/articleMarkdown'
 import { BaseAPI } from '~/utils/api'
 import { markdownHeadingId, markdownHeadingText } from '~/utils/markdown'
 import type { BlogPost, BlogPostRes } from '~/types/blog'
@@ -37,6 +37,7 @@ const toc = computed(() => {
 })
 const readingTime = computed(() => Math.max(1, Math.ceil((post.value?.content.length ?? 0) / 450)))
 const postTags = computed(() => (post.value?.tags ?? '').split(',').map(tag => tag.trim()).filter(Boolean))
+const summaryHtml = computed(() => post.value?.summary ? renderArticleSummary(post.value.summary) : '')
 useSeoMeta({ title: () => post.value ? post.value.title + ' · Hollow’s Space' : '阅读 · Hollow’s Space', description: () => post.value?.summary ?? 'Hollow 的文章与记录。' })
 
 function resetMobileToc() {
@@ -172,7 +173,7 @@ onUnmounted(() => {
     <template v-else-if="post">
       <div class="reader-layout" :class="{ 'has-toc': toc.length > 0 }" @click="onHeadingLink">
         <div class="reading-content">
-          <header class="reader-heading"><h1>{{ post.title }}</h1><div class="reader-meta"><span>Hollow</span><span>·</span><time :datetime="post.createdAt">{{ post.createdAt.slice(0, 10).replaceAll('-', '.') }}</time><span>·</span><span>约 {{ readingTime }} 分钟阅读</span></div><p v-if="post.summary">{{ post.summary }}</p><div v-if="postTags.length" class="reader-tags"><NuxtLink v-for="tag in postTags" :key="tag" :to="{ path: '/blog-page', query: { tag } }">{{ tag }}</NuxtLink></div></header>
+          <header class="reader-heading"><h1>{{ post.title }}</h1><div class="reader-meta"><span>Hollow</span><span>·</span><time :datetime="post.createdAt">{{ post.createdAt.slice(0, 10).replaceAll('-', '.') }}</time><span>·</span><span>约 {{ readingTime }} 分钟阅读</span></div><p v-if="summaryHtml" v-html="summaryHtml" /><div v-if="postTags.length" class="reader-tags"><NuxtLink v-for="tag in postTags" :key="tag" :to="{ path: '/blog-page', query: { tag } }">{{ tag }}</NuxtLink></div></header>
           <MarkdownContent :content="content" />
           <div class="reader-end"><NuxtLink to="/blog-page" class="text-link">返回文章列表 <i class="ri-arrow-right-line" aria-hidden="true" /></NuxtLink></div>
         </div>
@@ -210,7 +211,10 @@ onUnmounted(() => {
 .reader-heading > h1 { font-size: clamp(27px, 3.2vw, 32px); font-weight: 700; line-height: 1.35; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .reader-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--text-muted); font-size: 14px; margin-top: 14px; }
 .reader-meta > span:first-child { color: var(--text-secondary); }
-.reader-heading > p { color: var(--text-secondary); margin-top: 18px; padding-left: 14px; border-left: 2px solid var(--border-color); font-size: 17px; line-height: 1.7; }
+.reader-heading > p { color: var(--text-secondary); margin-top: 18px; padding-left: 14px; border-left: 2px solid var(--border-color); font-size: 17px; line-height: 1.7; overflow-wrap: anywhere; }
+.reader-heading > p :deep(strong) { color: var(--text-main); font-weight: 600; }
+.reader-heading > p :deep(code) { padding: .12em .35em; border-radius: 3px; background: var(--bg-soft); color: var(--accent); font-family: Consolas, 'SFMono-Regular', 'Courier New', monospace; font-size: .88em; }
+.reader-heading > p :deep(s) { color: var(--text-muted); }
 .reader-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--accent); }
 .reader-tags a { padding: 3px 9px; border-radius: 4px; background: var(--bg-soft); }
 .reader-tags a:hover { text-decoration: underline; }
