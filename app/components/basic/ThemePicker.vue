@@ -1,10 +1,11 @@
 <script setup lang="ts">
 const props = defineProps<{ mobile?: boolean }>()
 
+const systemTheme = { value: 'system', label: '自适应', icon: 'ri-device-line' } as const
 const themeOptions = [
   { value: 'light', label: '浅色', icon: 'ri-sun-line' },
   { value: 'dark', label: '深色', icon: 'ri-moon-line' },
-  { value: 'system', label: '自适应', icon: 'ri-device-line' }
+  systemTheme
 ] as const
 
 const colorMode = useColorMode()
@@ -16,8 +17,8 @@ const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const menu = useTemplateRef<HTMLElement>('menu')
 let hoverCloseTimer: ReturnType<typeof setTimeout> | undefined
 const currentTheme = computed(() => {
-  if (!mounted.value) return themeOptions[0]
-  return themeOptions.find(option => option.value === colorMode.preference) ?? themeOptions[0]
+  if (!mounted.value) return systemTheme
+  return themeOptions.find(option => option.value === colorMode.preference) ?? systemTheme
 })
 const triggerLabel = computed(() => `主题（${currentTheme.value.label}）`)
 
