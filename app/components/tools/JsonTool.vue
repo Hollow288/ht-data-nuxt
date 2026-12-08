@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { NSelect } from 'naive-ui'
+import Prism from 'prismjs'
+import 'prismjs/components/prism-json'
 import { formatJson } from '~/utils/tools/json'
 
 const plainSample = JSON.stringify({ name: 'JSON 格式化', items: [1, true, null], note: '保留数字字符串 001 和普通文本' })
@@ -30,7 +32,17 @@ const result = computed(() => {
     return { text: '', expandedCount: 0, error: error instanceof Error ? error.message : '格式化失败，请检查 JSON。' }
   }
 })
+const highlightedResult = computed(() => Prism.tokenize(result.value.text, Prism.languages.json!))
 const { labels, copy } = useToolClipboard()
+
+function selectResult(event: KeyboardEvent) {
+  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey) return
+  const code = (event.currentTarget as HTMLElement).querySelector('code')
+  const selection = code?.ownerDocument.getSelection()
+  if (!code || !selection) return
+  event.preventDefault()
+  selection.selectAllChildren(code)
+}
 
 function exportResult() {
   if (!result.value.text) return
@@ -78,7 +90,15 @@ function exportResult() {
     <section class="tool-panel">
       <div class="panel-heading"><h2>{{ compact ? '压缩结果' : '格式化结果' }}</h2><button type="button" class="tool-button" :disabled="!result.text" @click="copy(result.text)">{{ labels.default || '复制结果' }}</button></div>
       <p v-if="result.error" id="json-error" class="tool-error" role="alert">{{ result.error }}</p>
-      <textarea :value="result.text" aria-label="JSON 格式化结果" readonly spellcheck="false" placeholder="格式化结果显示在这里" />
+      <div class="json-output" role="region" :aria-label="compact ? 'JSON 压缩结果' : 'JSON 格式化结果'" tabindex="0" @keydown.a="selectResult">
+        <code v-if="result.text">
+          <template v-for="(token, index) in highlightedResult" :key="index">
+            <template v-if="typeof token === 'string'">{{ token }}</template>
+            <span v-else :class="['token', token.type]">{{ token.content }}</span>
+          </template>
+        </code>
+        <span v-else class="json-output-placeholder">格式化结果显示在这里</span>
+      </div>
       <p class="tool-note" role="status">{{ result.text ? `${result.text.length.toLocaleString()} 个字符 · ${result.text.split('\n').length.toLocaleString()} 行 · 已展开 ${result.expandedCount} 层 JSON 字符串` : '等待有效的 JSON 输入' }}</p>
       <div class="json-export">
         <label for="json-export-filename" class="field-label">导出文件名（可选）</label>
@@ -98,15 +118,48 @@ function exportResult() {
 .expand-option input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .privacy-note { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 13px; }
 .tool-panel .type-note { margin-top: 4px; }
-.json-editors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.json-editors { --json-editor-height: 480px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .json-editors .tool-panel { display: flex; flex-direction: column; }
 .json-editors .panel-heading { min-height: 36px; }
-.json-editors .tool-panel textarea { flex: 1; min-height: 480px; tab-size: 4; white-space: pre; overflow: auto; }
+.json-editors .tool-panel textarea, .json-output { min-height: var(--json-editor-height); tab-size: 4; white-space: pre; overflow: auto; }
+.json-editors .tool-panel textarea { flex: 1; }
+.json-output {
+  --json-key: #45678a;
+  --json-string: #506d36;
+  --json-number: #964f35;
+  --json-boolean: #755688;
+  --json-null: #6b7078;
+  flex: 1 1 auto;
+  height: var(--json-editor-height);
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--bg-body);
+  color: var(--text-main);
+  font: 14px/1.7 Consolas, 'Cascadia Code', monospace;
+  resize: vertical;
+}
+html.dark .json-output {
+  --json-key: #a4c6e8;
+  --json-string: #b3c88e;
+  --json-number: #efb397;
+  --json-boolean: #d3b6ea;
+  --json-null: #aeb2b9;
+}
+.json-output code { font: inherit; }
+.json-output-placeholder { color: var(--text-muted); }
+.json-output .property { color: var(--json-key); }
+.json-output .string { color: var(--json-string); }
+.json-output .number { color: var(--json-number); }
+.json-output .boolean { color: var(--json-boolean); }
+.json-output .null { color: var(--json-null); }
+.json-output :is(.punctuation, .operator) { color: var(--text-secondary); }
 .json-editors .tool-error { margin: 0 0 12px; }
 .json-export { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color); }
 .export-controls { display: flex; align-items: center; gap: 8px; }
 .export-controls .tool-input { flex: 1; }
 .export-controls .tool-button { align-self: stretch; flex-shrink: 0; }
-@media (max-width: 1000px) { .json-editors { grid-template-columns: minmax(0, 1fr); gap: 0; }.json-editors .tool-panel textarea { min-height: 320px; } }
-@media (max-width: 700px) { .expand-option { width: 100%; margin: 6px 0 0; }.json-editors .tool-panel textarea { min-height: 280px; } }
+@media (max-width: 1000px) { .json-editors { --json-editor-height: 320px; grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 700px) { .expand-option { width: 100%; margin: 6px 0 0; }.json-editors { --json-editor-height: 280px; } }
 </style>

@@ -139,7 +139,6 @@ watch(open, (isOpen, _, onCleanup) => {
       >
         <i :class="option.icon" aria-hidden="true" />
         <span>{{ option.label }}</span>
-        <i v-if="option.value === currentTheme.value" class="ri-check-line theme-picker__check" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -152,14 +151,13 @@ watch(open, (isOpen, _, onCleanup) => {
 .theme-picker__trigger:focus-visible { outline-offset: 2px; }
 .theme-picker__chevron { color: var(--text-muted); font-size: 13px; }
 .theme-picker__trigger[aria-expanded='true'] .theme-picker__chevron { transform: rotate(180deg); }
-.theme-picker__menu { position: absolute; z-index: 1; inset-block-start: calc(100% + 7px); inset-inline-end: 0; display: grid; gap: 2px; width: 146px; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-body); box-shadow: var(--shadow-hover); }
+.theme-picker__menu { position: absolute; z-index: 1; inset-block-start: calc(100% + 7px); inset-inline-end: 0; display: grid; gap: 2px; width: 110px; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-body); box-shadow: var(--shadow-hover); }
 .theme-picker:not(.theme-picker--mobile) .theme-picker__menu::before { position: absolute; inset-inline: 0; inset-block-end: 100%; height: 8px; content: ''; }
-.theme-picker__menu button { display: grid; grid-template-columns: 18px minmax(0, 1fr) 16px; align-items: center; gap: 9px; min-height: 35px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: var(--text-secondary); text-align: start; font-size: 14px; }
+.theme-picker__menu button { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 9px; min-height: 35px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: var(--text-secondary); text-align: start; font-size: 14px; }
 .theme-picker__menu button:hover { background: var(--bg-soft); color: var(--text-main); }
 .theme-picker__menu button[aria-checked='true'] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .theme-picker__menu button:focus-visible { outline-offset: -2px; }
 .theme-picker__menu i { font-size: 17px; }
-.theme-picker__menu .theme-picker__check { font-size: 15px; }
 .theme-picker--mobile .theme-picker__trigger { width: auto; height: 44px; gap: 7px; padding-inline: 6px; margin-inline-start: -6px; }
 .theme-picker--mobile .theme-picker__trigger span { font-size: 14px; }
 .theme-picker--mobile .theme-picker__menu { inset-block: auto calc(100% + 7px); inset-inline: 0 auto; }
