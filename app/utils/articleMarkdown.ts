@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it'
 import markdownKatex from '@vscode/markdown-it-katex'
+import katex from 'katex'
 import cjkFriendly from 'markdown-it-cjk-friendly'
 
 // The plugin publishes a CommonJS default; support both Node SSR and Vite interop.
@@ -67,7 +68,7 @@ export function createArticleMarkdown() {
   const md = new MarkdownIt({ html: true, linkify: true, breaks: true })
     .use(githubAlerts)
     .use(cjkFriendly)
-    .use(katexPlugin, { throwOnError: false, trust: false, strict: 'ignore' })
+    .use(katexPlugin, { katex, throwOnError: false, trust: false, strict: 'ignore' })
   const defaultFence = md.renderer.rules.fence!
   md.renderer.rules.fence = (tokens, index, options, env, self) => {
     const token = tokens[index]!
@@ -80,16 +81,20 @@ export function createArticleMarkdown() {
   return md
 }
 
-function createSummaryMarkdown() {
-  // Summaries render inside a card link (<NuxtLink><p>), so keep inline phrasing only and avoid nested <a>/<img>.
-  const md = new MarkdownIt({ html: false, linkify: false, breaks: false })
-    .use(cjkFriendly)
+function configureLinkLabelRenderer(md: MarkdownIt) {
+  // The label sits inside an anchor. Keep link text and image alt text as part of that label.
   md.renderer.rules.link_open = () => ''
   md.renderer.rules.link_close = () => ''
   md.renderer.rules.image = (tokens, index, options, env, self) =>
     md.utils.escapeHtml(self.renderInlineAsText(tokens[index]?.children ?? [], options, env))
   md.renderer.rules.softbreak = () => ' '
   md.renderer.rules.hardbreak = () => ' '
+}
+
+export function createArticleTocMarkdown() {
+  const md = createArticleMarkdown().use(configureLinkLabelRenderer)
+  md.renderer.rules.html_inline = () => ''
+  md.renderer.rules.math_inline_block = md.renderer.rules.math_inline!
   return md
 }
 
@@ -99,6 +104,8 @@ let summaryMarkdown: MarkdownIt | undefined
 export function renderArticleSummary(summary: string) {
   const source = summary?.trim() ?? ''
   if (!source) return ''
-  summaryMarkdown ??= createSummaryMarkdown()
+  summaryMarkdown ??= new MarkdownIt({ html: false, linkify: false, breaks: false })
+    .use(cjkFriendly)
+    .use(configureLinkLabelRenderer)
   return summaryMarkdown.renderInline(source)
 }

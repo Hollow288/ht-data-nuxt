@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createArticleMarkdown, renderArticleSummary } from '~/utils/articleMarkdown'
+import { createArticleTocMarkdown, renderArticleSummary } from '~/utils/articleMarkdown'
 import { BaseAPI } from '~/utils/api'
 import { markdownHeadingId, markdownHeadingText } from '~/utils/markdown'
 import type { BlogPost, BlogPostRes } from '~/types/blog'
@@ -14,7 +14,7 @@ const activeHeading = ref('')
 const desktopTocNav = ref<HTMLElement | null>(null)
 const mobileTocDialog = ref<HTMLDialogElement | null>(null)
 const mobileTocOpen = ref(false)
-const md = createArticleMarkdown()
+const tocMarkdown = createArticleTocMarkdown()
 let version = 0
 let scrollFrame = 0
 let tocFollowTimer: ReturnType<typeof setTimeout> | undefined
@@ -27,12 +27,17 @@ const content = computed(() => {
   return raw
 })
 const toc = computed(() => {
-  const tokens = md.parse(content.value, {})
+  const env = {}
+  const tokens = tocMarkdown.parse(content.value, env)
   const counts = new Map<string, number>()
   return tokens.flatMap((token, index) => {
     if (token.type !== 'heading_open') return []
-    const title = markdownHeadingText(tokens[index + 1])
-    return [{ title, id: markdownHeadingId(title, counts), level: Number(token.tag.slice(1)) }]
+    const inline = tokens[index + 1]
+    return [{
+      id: markdownHeadingId(markdownHeadingText(inline), counts),
+      level: Number(token.tag.slice(1)),
+      html: tocMarkdown.renderer.renderInline(inline?.children ?? [], tocMarkdown.options, env)
+    }]
   })
 })
 const readingTime = computed(() => Math.max(1, Math.ceil((post.value?.content.length ?? 0) / 450)))
@@ -177,7 +182,12 @@ onUnmounted(() => {
           <MarkdownContent :content="content" />
           <div class="reader-end"><NuxtLink to="/blog-page" class="text-link">返回文章列表 <i class="ri-arrow-right-line" aria-hidden="true" /></NuxtLink></div>
         </div>
-        <aside v-if="toc.length" class="reader-toc"><p>本文目录<span>ON THIS PAGE</span></p><nav ref="desktopTocNav" aria-label="本文目录"><a v-for="heading in toc" :key="heading.id" :href="'#' + encodeURIComponent(heading.id)" :class="{ active: activeHeading === heading.id }" :aria-current="activeHeading === heading.id ? 'location' : undefined" :style="{ paddingLeft: 15 + Math.max(0, heading.level - 2) * 12 + 'px' }">{{ heading.title }}</a></nav></aside>
+        <aside v-if="toc.length" class="reader-toc">
+          <p>本文目录<span>ON THIS PAGE</span></p>
+          <nav ref="desktopTocNav" aria-label="本文目录">
+            <a v-for="heading in toc" :key="heading.id" class="toc-link" :href="'#' + encodeURIComponent(heading.id)" :class="{ active: activeHeading === heading.id }" :aria-current="activeHeading === heading.id ? 'location' : undefined" :style="{ paddingLeft: 15 + Math.max(0, heading.level - 2) * 12 + 'px' }" v-html="heading.html" />
+          </nav>
+        </aside>
       </div>
       <template v-if="toc.length">
         <button class="mobile-toc-trigger" type="button" aria-label="打开文章目录" title="本文目录" aria-haspopup="dialog" aria-controls="reader-mobile-toc" :aria-expanded="mobileTocOpen" @click="openMobileToc">
@@ -191,7 +201,7 @@ onUnmounted(() => {
             </header>
             <nav class="mobile-toc-nav" aria-label="文章章节">
               <div class="mobile-toc-links">
-                <a v-for="heading in toc" :key="heading.id" :href="'#' + encodeURIComponent(heading.id)" :class="{ active: activeHeading === heading.id }" :aria-current="activeHeading === heading.id ? 'location' : undefined" :style="{ paddingLeft: 16 + Math.max(0, heading.level - 2) * 12 + 'px' }" @click.prevent="selectHeading(heading.id)">{{ heading.title }}</a>
+                <a v-for="heading in toc" :key="heading.id" class="toc-link" :href="'#' + encodeURIComponent(heading.id)" :class="{ active: activeHeading === heading.id }" :aria-current="activeHeading === heading.id ? 'location' : undefined" :style="{ paddingLeft: 16 + Math.max(0, heading.level - 2) * 12 + 'px' }" @click.prevent="selectHeading(heading.id)" v-html="heading.html" />
               </div>
             </nav>
           </div>
@@ -213,7 +223,7 @@ onUnmounted(() => {
 .reader-meta > span:first-child { color: var(--text-secondary); }
 .reader-heading > p { color: var(--text-secondary); margin-top: 18px; padding-left: 14px; border-left: 2px solid var(--border-color); font-size: 17px; line-height: 1.7; overflow-wrap: anywhere; }
 .reader-heading > p :deep(strong) { color: var(--text-main); font-weight: 600; }
-.reader-heading > p :deep(code) { padding: .12em .35em; border-radius: 3px; background: var(--bg-soft); color: var(--accent); font-family: Consolas, 'SFMono-Regular', 'Courier New', monospace; font-size: .88em; }
+.reader-heading > p :deep(code), .toc-link :deep(code) { padding: .12em .35em; border-radius: 3px; background: var(--bg-soft); color: var(--accent); font-family: Consolas, 'SFMono-Regular', 'Courier New', monospace; font-size: .88em; }
 .reader-heading > p :deep(s) { color: var(--text-muted); }
 .reader-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--accent); }
 .reader-tags a { padding: 3px 9px; border-radius: 4px; background: var(--bg-soft); }

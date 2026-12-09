@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createArticleMarkdown, renderArticleSummary } from '../app/utils/articleMarkdown.ts'
+import { createArticleMarkdown, createArticleTocMarkdown, renderArticleSummary } from '../app/utils/articleMarkdown.ts'
 import { markdownHeadingId, markdownHeadingText } from '../app/utils/markdown.ts'
 
 test('renders all five GitHub alerts with a title and formatted content', () => {
@@ -121,6 +121,20 @@ test('heading text is shared with the directory, including formatted math', () =
     ? [markdownHeadingText(tokens[index + 1])] : [])
   assert.deepEqual(headings, ['磁盘页（Page）与 bh', '磁盘页（Page）与 bh'])
   assert.deepEqual(headings.map(text => markdownHeadingId(text, counts)), ['磁盘页（page）与-bh', '磁盘页（page）与-bh-1'])
+})
+
+test('directory labels keep Markdown formatting inside a single chapter link', () => {
+  const md = createArticleTocMarkdown()
+  const env = {}
+  const tokens = md.parse(
+    '## 读**写锁**与 `A<B`、[*参考*][doc]、~~旧方案~~、![图示](diagram.png)及 $O(n)$ <kbd>Ctrl</kbd>\n\n[doc]: https://example.com',
+    env
+  )
+  const html = md.renderer.renderInline(tokens[1].children, md.options, env)
+  assert.ok(html.startsWith('读<strong>写锁</strong>与 <code>A&lt;B</code>、<em>参考</em>、<s>旧方案</s>、图示及 '))
+  assert.match(html, /class="katex"/)
+  assert.ok(html.endsWith(' Ctrl'))
+  assert.doesNotMatch(html, /<(?:a|img|kbd)\b/)
 })
 
 test('renders basic inline Markdown in article summaries, including CJK emphasis and nested inline code', () => {
