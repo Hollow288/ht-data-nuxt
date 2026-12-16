@@ -53,8 +53,7 @@ onUnmounted(() => {
   <header class="site-header">
     <div class="header-inner site-width">
       <NuxtLink to="/" class="site-brand" aria-label="Hollow’s Space 首页">
-        <svg class="brand-mark" width="26" height="30" viewBox="0 0 28 32" fill="none" aria-hidden="true"><path id="header-brand-mark" d="M14 27V12M14 20C4 21 3 12 4 7C11 7 15 12 14 20ZM14 15C14 6 20 3 25 4C26 11 22 16 14 15Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        <span>Hollow<span class="brand-light">’s Space</span><span class="brand-dot">.</span></span>
+        Hollow<span class="brand-light">’s Space</span><span class="brand-dot">.</span>
       </NuxtLink>
       <nav class="site-nav" aria-label="主导航">
         <NuxtLink v-for="item in siteNav" :key="item.to" :to="item.to" :class="{ 'is-active': isActive(item.to) }" :aria-current="isActive(item.to) ? 'page' : undefined">{{ item.label }}</NuxtLink>
@@ -71,8 +70,7 @@ onUnmounted(() => {
       <div class="mobile-menu-panel">
         <div class="mobile-menu-heading">
           <h2 class="mobile-menu-brand">
-            <svg class="brand-mark" width="20" height="23" viewBox="0 0 28 32" fill="none" aria-hidden="true"><use href="#header-brand-mark" /></svg>
-            <span>Hollow<span class="brand-light">’s Space</span><span class="brand-dot">.</span></span>
+            Hollow<span class="brand-light">’s Space</span><span class="brand-dot">.</span>
           </h2>
           <button type="button" class="header-icon" aria-label="关闭网站菜单" autofocus @click="closeMobileMenu"><i class="ri-close-line" aria-hidden="true" /></button>
         </div>
@@ -96,10 +94,9 @@ onUnmounted(() => {
 <style scoped>
 .site-header { position: sticky; top: 0; z-index: 100; background: var(--bg-overlay); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-color); }
 .header-inner { display: flex; align-items: center; min-height: 72px; gap: 32px; }
-.site-brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 20px; font-weight: 700; letter-spacing: -.5px; }
-.brand-mark, .brand-dot { color: var(--accent); }
+.site-brand { white-space: nowrap; font-size: 20px; font-weight: 700; }
 .brand-light { font-weight: 500; }
-.brand-dot { margin-left: 2px; }
+.brand-dot { margin-left: 2px; color: var(--accent); }
 .site-nav { display: flex; align-items: stretch; gap: 28px; align-self: stretch; margin-left: auto; }
 .site-nav a { display: flex; align-items: center; position: relative; color: var(--text-secondary); font-size: 15px; font-weight: 500; white-space: nowrap; }
 .site-nav a.is-active { font-weight: 600; }
@@ -140,8 +137,7 @@ kbd { margin-left: 3px; font-size: 12px; border: 1px solid var(--border-color); 
 @starting-style { .mobile-menu-dialog[open] { opacity: 0; transform: translateX(18px); } }
 .mobile-menu-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .mobile-menu-heading { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 5px 20px; }
-.mobile-menu-brand { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--text-main); font-size: 16px; letter-spacing: 0; }
-.mobile-menu-brand .brand-mark { flex: none; width: 20px; }
+.mobile-menu-brand { min-width: 0; color: var(--text-main); font-size: 16px; letter-spacing: 0; }
 .mobile-menu-heading .header-icon { flex-shrink: 0; width: 44px; height: 44px; font-size: 22px; }
 .mobile-menu-nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 20px 4px; }
 .mobile-menu-nav a { display: grid; grid-template-columns: 20px minmax(0, 1fr) 12px; align-items: center; gap: 9px; min-height: 44px; padding-block: 4px; color: var(--text-secondary); font-size: 15px; font-weight: 500; }
@@ -159,8 +155,7 @@ kbd { margin-left: 3px; font-size: 12px; border: 1px solid var(--border-color); 
 @media (max-width: 1100px) { .header-inner { gap: 24px; } .site-nav { gap: 22px; } .search-trigger span, kbd, .github-link { display: none; } .header-actions { gap: 8px; } .search-trigger { justify-content: center; width: 38px; height: 40px; padding: 0; } }
 @media (max-width: 700px) {
   .header-inner { min-height: 65px; justify-content: space-between; gap: 8px; }
-  .site-brand { min-width: 0; font-size: 18px; gap: 8px; }
-  .brand-mark { width: 23px; }
+  .site-brand { min-width: 0; font-size: 18px; }
   .site-nav, .desktop-theme-picker, .action-divider { display: none; }
   .header-actions { flex-shrink: 0; gap: 6px; }
   .mobile-menu-trigger { display: inline-flex; width: 40px; height: 40px; font-size: 25px; }
