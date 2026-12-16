@@ -2,7 +2,7 @@
 defineProps<{ label: string; placeholder: string; acceptImage?: boolean }>()
 const value = defineModel<string>({ required: true })
 const emit = defineEmits<{ pasteImage: [file: File] }>()
-const { labels, copy } = useToolClipboard()
+const { copy } = useToolClipboard()
 
 function pasteImage(event: ClipboardEvent) {
   const file = event.clipboardData?.files[0]
@@ -16,12 +16,12 @@ function pasteImage(event: ClipboardEvent) {
   <section class="text-pane">
     <div class="pane-heading">
       <h2>{{ label }}</h2>
-      <span :aria-live="labels.default ? 'polite' : 'off'">{{ labels.default || value.length.toLocaleString('zh-CN') + ' 个字符' }}</span>
+      <span>{{ value.length.toLocaleString('zh-CN') }} 个字符</span>
       <div class="pane-actions">
         <slot />
         <button type="button" class="icon-action" :title="'复制' + label" :aria-label="'复制' + label"
           :disabled="!value" @click="copy(value)">
-          <i :class="labels.default === '已复制' ? 'ri-check-line' : 'ri-file-copy-line'" aria-hidden="true" />
+          <i class="ri-file-copy-line" aria-hidden="true" />
         </button>
       </div>
     </div>

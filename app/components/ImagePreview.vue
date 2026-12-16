@@ -37,7 +37,7 @@ const y = ref(0)
 const rotate = ref(0)
 const dragging = ref(false)
 const confirming = ref(false)
-const confirmationError = ref('')
+const rotationNotice = useNotice('图片旋转')
 
 let didDrag = false
 let dragStartX = 0
@@ -56,19 +56,19 @@ function resetTransform() {
   x.value = 0
   y.value = 0
   rotate.value = 0
-  confirmationError.value = ''
+  rotationNotice.clear()
 }
 
 async function confirmRotation() {
   if (!props.applyRotation || props.rotationDisabled || confirming.value) return
   confirming.value = true
-  confirmationError.value = ''
+  rotationNotice.clear()
   try {
     await props.applyRotation(((rotate.value % 360) + 360) % 360)
     confirming.value = false
     close()
   } catch (error) {
-    confirmationError.value = error instanceof Error ? error.message : '调整图片方向失败，请重试'
+    rotationNotice.error(error instanceof Error ? error.message : '调整图片方向失败，请重试')
   } finally {
     confirming.value = false
   }
@@ -151,6 +151,7 @@ function onKeydown(e: KeyboardEvent) {
 // 每次打开时重置变换
 watch(() => props.show, (val) => {
   if (val) resetTransform()
+  else rotationNotice.clear()
 })
 
 watch(() => props.src, () => {
@@ -235,8 +236,7 @@ onUnmounted(() => {
             </template>
           </div>
           <template v-if="applyRotation">
-            <p v-if="confirmationError" class="image-preview__error" role="alert">{{ confirmationError }}</p>
-            <p v-else class="image-preview__hint">{{ rotationDisabled ? '处理中，暂时无法调整方向' : rotationHint }}</p>
+            <p class="image-preview__hint">{{ rotationDisabled ? '处理中，暂时无法调整方向' : rotationHint }}</p>
           </template>
         </div>
         <button class="image-preview__close" :disabled="confirming" @click="close" aria-label="关闭预览">
@@ -313,17 +313,12 @@ onUnmounted(() => {
     cursor: default;
   }
 
-  &__hint,
-  &__error {
+  &__hint {
     margin: 0;
     color: rgba(255, 255, 255, 0.8);
     font-size: 13px;
     text-align: center;
     line-height: 1.5;
-  }
-
-  &__error {
-    color: #ffb5b5;
   }
 
   &__scale {

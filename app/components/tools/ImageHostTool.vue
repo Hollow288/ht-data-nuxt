@@ -22,17 +22,17 @@ const retention = ref(7)
 const uploading = ref(false)
 const rotating = ref(false)
 const isWorking = computed(() => uploading.value || rotating.value)
-const error = ref('')
+const notice = useNotice('图床')
 const result = ref<UploadedImage>()
 const quota = ref<Quota>()
 const history = ref<UploadedImage[]>([])
-const historyError = ref('')
+const historyNotice = useNotice('上传记录')
 const unavailableThumbnails = ref<Record<string, boolean>>({})
 const now = ref(0)
 const historyRows = computed(() => history.value.map(image => ({
   ...image, expired: Date.parse(image.expiresAt) <= now.value,
 })))
-const { labels, copy } = useToolClipboard()
+const { copy } = useToolClipboard()
 let quotaRequest = 0
 let historyTimer: number | undefined
 let originalFile: File | undefined
@@ -74,9 +74,9 @@ function loadHistory() {
       if (image) saved.push(image)
     }
     history.value = saved.sort((a, b) => b.uploadedAt - a.uploadedAt)
-    historyError.value = ''
+    historyNotice.clear()
   } catch {
-    historyError.value = '当前无法读取浏览器中的上传记录。'
+    historyNotice.warning('当前无法读取浏览器中的上传记录。')
   }
 }
 
@@ -84,9 +84,9 @@ function saveHistory(image: UploadedImage) {
   history.value = [image, ...history.value.filter(previous => previous.url !== image.url)]
   try {
     localStorage.setItem(historyKeyPrefix + image.url, JSON.stringify(image))
-    historyError.value = ''
+    historyNotice.clear()
   } catch {
-    historyError.value = '本次上传记录未能保存到浏览器。'
+    historyNotice.warning('本次上传记录未能保存到浏览器。')
   }
 }
 
@@ -100,18 +100,18 @@ function clearFile() {
   appliedRotation = 0
   file.value = undefined
   result.value = undefined
-  error.value = ''
+  notice.clear()
 }
 
 function selectFile(selected: File) {
   if (isWorking.value) return
   clearFile()
   if (selected.type && !supportedTypes.includes(selected.type)) {
-    error.value = '请选择 JPG、PNG、GIF 或 WebP 图片。'
+    notice.warning('请选择 JPG、PNG、GIF 或 WebP 图片。')
     return
   }
   if (!selected.size || selected.size > maxBytes) {
-    error.value = selected.size ? '图片不能超过 10 MB。' : '请选择非空图片。'
+    notice.warning(selected.size ? '图片不能超过 10 MB。' : '请选择非空图片。')
     return
   }
   originalFile = selected
@@ -133,7 +133,7 @@ async function applyImageRotation(degrees: number) {
     file.value = rotated
     appliedRotation = nextRotation
     result.value = undefined
-    error.value = ''
+    notice.clear()
   } finally {
     rotating.value = false
   }
@@ -154,7 +154,7 @@ async function upload() {
   if (!selected || isWorking.value) return
   quotaRequest++
   uploading.value = true
-  error.value = ''
+  notice.clear()
   result.value = undefined
   try {
     const response = await BaseAPI.apiPost<BaseRes<UploadResult>>('image-host/upload', selected, {
@@ -162,11 +162,11 @@ async function upload() {
       headers: { 'Content-Type': 'application/octet-stream' },
     })
     if (response.code !== 200 || !response.data) {
-      error.value = response.msg || '上传失败，请稍后再试。'
+      notice.error(response.msg || '上传失败，请稍后再试。')
       return
     }
     if (!isValidImageUrl(response.data.url)) {
-      error.value = '返回的图片链接无效。'
+      notice.error('返回的图片链接无效。')
       return
     }
     quota.value = response.data.quota
@@ -177,15 +177,16 @@ async function upload() {
       uploadedAt: Date.now(),
     }
     result.value = image
+    notice.success('图片上传成功')
     saveHistory(image)
   } catch (cause) {
     const failure = cause as { statusCode?: number; data?: { msg?: string } }
-    error.value = failure?.data?.msg || (failure?.statusCode === 413
+    notice.error(failure?.data?.msg || (failure?.statusCode === 413
       ? '图片超过上传大小限制。'
-      : '上传失败，请稍后再试。')
+      : '上传失败，请稍后再试。'))
   } finally {
     uploading.value = false
-    if (error.value) void loadQuota()
+    if (!result.value) void loadQuota()
   }
 }
 
@@ -237,7 +238,6 @@ onUnmounted(() => {
             </label>
           </fieldset>
         </div>
-        <p v-if="error" class="tool-error" role="alert">{{ error }}</p>
       </form>
 
       <section v-if="result" class="image-host-result" aria-labelledby="image-host-result">
@@ -248,13 +248,13 @@ onUnmounted(() => {
         <div class="link-actions">
           <input :value="result.url" class="tool-input mono" aria-label="图片直链" readonly
             @focus="($event.target as HTMLInputElement).select()" />
-          <button type="button" class="tool-button" @click="copy(result.url, 'link')">
-            <i class="ri-file-copy-line" aria-hidden="true" />{{ labels.link || '复制链接' }}
+          <button type="button" class="tool-button" @click="copy(result.url)">
+            <i class="ri-file-copy-line" aria-hidden="true" />复制链接
           </button>
         </div>
         <div class="tool-actions result-actions">
-          <button type="button" class="tool-button" @click="copy(`![图片](${result.url})`, 'markdown')">
-            <i class="ri-markdown-line" aria-hidden="true" />{{ labels.markdown || '复制 Markdown' }}
+          <button type="button" class="tool-button" @click="copy(`![图片](${result.url})`)">
+            <i class="ri-markdown-line" aria-hidden="true" />复制 Markdown
           </button>
           <a :href="result.url" target="_blank" rel="noopener noreferrer" class="tool-button">
             <i class="ri-external-link-line" aria-hidden="true" />打开图片
@@ -266,7 +266,6 @@ onUnmounted(() => {
     <aside class="tool-panel image-host-panel image-history" aria-labelledby="image-history-title">
       <h2 id="image-history-title">已上传图片</h2>
       <p class="history-note">记录仅保存在此浏览器，清除本站数据后会消失。</p>
-      <p v-if="historyError" class="tool-error" role="status">{{ historyError }}</p>
       <p v-if="!historyRows.length" class="history-empty">暂无上传记录</p>
       <ul v-else class="history-list" tabindex="0">
         <li v-for="image in historyRows" :key="image.url" class="history-row">
@@ -282,9 +281,9 @@ onUnmounted(() => {
             <time :datetime="image.expiresAt">{{ image.expired ? '已到期' : '到期' }} {{ expiresFormatter.format(new Date(image.expiresAt)) }}</time>
           </div>
           <button v-if="!image.expired" type="button" class="image-icon-button"
-            :title="labels[image.url] || '复制链接'" :aria-label="labels[image.url] || `复制 ${image.name} 的链接`"
-            @click="copy(image.url, image.url)">
-            <i :class="labels[image.url] === '已复制' ? 'ri-check-line' : 'ri-file-copy-line'" aria-hidden="true" />
+            title="复制链接" :aria-label="`复制 ${image.name} 的链接`"
+            @click="copy(image.url)">
+            <i class="ri-file-copy-line" aria-hidden="true" />
           </button>
         </li>
       </ul>

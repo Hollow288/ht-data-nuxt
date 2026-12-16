@@ -33,7 +33,8 @@ const result = computed(() => {
   }
 })
 const highlightedResult = computed(() => Prism.tokenize(result.value.text, Prism.languages.json!))
-const { labels, copy } = useToolClipboard()
+const { copy } = useToolClipboard()
+useFieldNotice('JSON 格式化', () => result.value.error)
 
 function selectResult(event: KeyboardEvent) {
   if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey) return
@@ -88,8 +89,8 @@ function exportResult() {
     </section>
 
     <section class="tool-panel">
-      <div class="panel-heading"><h2>{{ compact ? '压缩结果' : '格式化结果' }}</h2><button type="button" class="tool-button" :disabled="!result.text" @click="copy(result.text)">{{ labels.default || '复制结果' }}</button></div>
-      <p v-if="result.error" id="json-error" class="tool-error" role="alert">{{ result.error }}</p>
+      <div class="panel-heading"><h2>{{ compact ? '压缩结果' : '格式化结果' }}</h2><button type="button" class="tool-button" :disabled="!result.text" @click="copy(result.text)">复制结果</button></div>
+      <span v-if="result.error" id="json-error" hidden>{{ result.error }}</span>
       <div class="json-output" role="region" :aria-label="compact ? 'JSON 压缩结果' : 'JSON 格式化结果'" tabindex="0" @keydown.a="selectResult">
         <code v-if="result.text">
           <template v-for="(token, index) in highlightedResult" :key="index">
@@ -155,7 +156,6 @@ html.dark .json-output {
 .json-output .boolean { color: var(--json-boolean); }
 .json-output .null { color: var(--json-null); }
 .json-output :is(.punctuation, .operator) { color: var(--text-secondary); }
-.json-editors .tool-error { margin: 0 0 12px; }
 .json-export { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color); }
 .export-controls { display: flex; align-items: center; gap: 8px; }
 .export-controls .tool-input { flex: 1; }

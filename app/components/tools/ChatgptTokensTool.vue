@@ -10,7 +10,7 @@ const result = shallowRef<TokenConversion | null>(null)
 const error = ref('')
 const loading = ref(false)
 const fileInput = ref<HTMLInputElement>()
-const { labels, copy } = useToolClipboard()
+const { copy } = useToolClipboard()
 const modes = [
   { label: 'CPA 凭证 JSON', value: 'to-cpa' },
   { label: 'sub2api bundle', value: 'to-sub' },
@@ -67,6 +67,8 @@ function download() {
   try { document.body.appendChild(link); link.click() }
   finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
 }
+useFieldNotice('格式转换', () => error.value, 'error', 0)
+useFieldNotice('格式转换', () => result.value?.warnings.join('\n') ?? '', 'warning', 0)
 </script>
 
 <template>
@@ -96,14 +98,14 @@ function download() {
       </div>
       <textarea v-model="input" aria-label="ChatGPT 或 Codex 凭证输入" :aria-invalid="!!error" :aria-describedby="error ? 'token-convert-error' : undefined" placeholder="粘贴 ChatGPT Web session、Codex auth.json、CPA 凭证、sub2api bundle 或 JSONL…" spellcheck="false" autocomplete="off" autocapitalize="off" />
       <div class="input-footer"><span class="tool-note">{{ input.length.toLocaleString() }} 个字符 · 支持 JSON / JSONL，文件最大 20 MB</span><button type="button" class="tool-button active" :disabled="!input.trim() || loading" @click="convert">转换</button></div>
-      <p v-if="error" id="token-convert-error" class="tool-error" role="alert">{{ error }}</p>
+      <span v-if="error" id="token-convert-error" hidden>{{ error }}</span>
     </section>
 
     <section class="tool-panel">
       <div class="panel-heading">
         <h2>转换结果</h2>
         <div class="tool-actions">
-          <button type="button" class="tool-button" :disabled="!result" @click="copy(result!.output.text)">{{ labels.default || (result?.output.mime === 'application/x-tar' ? '复制文件列表' : '复制结果') }}</button>
+          <button type="button" class="tool-button" :disabled="!result" @click="copy(result!.output.text)">{{ result?.output.mime === 'application/x-tar' ? '复制文件列表' : '复制结果' }}</button>
           <button type="button" class="tool-button" :disabled="!result" @click="download">下载结果</button>
         </div>
       </div>
@@ -112,7 +114,6 @@ function download() {
       </div>
       <textarea :value="result?.output.text || ''" aria-label="凭证转换结果" readonly spellcheck="false" placeholder="转换结果显示在这里；CPA 多账号模式显示 tar 内的文件列表" />
       <p class="tool-note result-summary" role="status">{{ result?.output.summary || '修改输入或转换选项后，请重新点击转换。' }}</p>
-      <ul v-if="result?.warnings.length" class="conversion-warnings"><li v-for="warning in result.warnings" :key="warning">{{ warning }}</li></ul>
     </section>
   </div>
 </template>
@@ -133,7 +134,6 @@ function download() {
 .input-footer .tool-note { margin: 0; }
 .input-footer .tool-button { flex-shrink: 0; white-space: nowrap; }
 .conversion-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; min-height: 28px; margin-bottom: 10px; color: var(--text-muted); font-size: 13px; }
-.conversion-warnings { padding-left: 20px; margin: 12px 0 0; color: var(--text-secondary); font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
 .result-summary { overflow-wrap: anywhere; }
 @media (max-width: 1000px) { .token-editors { grid-template-columns: minmax(0, 1fr); gap: 0; }.token-editors .tool-panel textarea { min-height: 320px; } }
 @media (max-width: 700px) { .compatibility-option { margin: 6px 0 0; width: 100%; }.token-editors .tool-panel textarea { min-height: 280px; }.input-footer { align-items: flex-start; } }

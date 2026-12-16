@@ -34,8 +34,8 @@ const minConfidence = ref<number>(0)
 const submitting = ref(false)
 const polling = ref(false)
 const task = ref<OcrTask | null>(null)
-const errorMsg = ref<string>('')
-const copied = ref(false)
+const notice = useNotice('OCR 文字识别')
+const { copy } = useToolClipboard()
 const filterText = ref<string>('')
 const showBbox = ref<boolean>(true)
 
@@ -81,16 +81,15 @@ const filteredTextList = computed(() => {
 
 function setFile(selected: File, fromClipboard: boolean) {
   if (rotating.value) return
-  errorMsg.value = ''
   const ext = selected.name.split('.').pop()?.toLowerCase() ?? ''
   // 截图或聊天软件提供的图片可能没有文件扩展名，按实际 MIME 补全。
   const clipboardExt = fromClipboard && !ACCEPT_EXT.includes(ext) ? CLIPBOARD_EXT_BY_MIME[selected.type] : undefined
   if (!ACCEPT_EXT.includes(clipboardExt ?? ext)) {
-    errorMsg.value = `不支持的文件类型，仅支持 ${ACCEPT_EXT.join(' / ').toUpperCase()}`
+    notice.warning(`不支持的文件类型，仅支持 ${ACCEPT_EXT.join(' / ').toUpperCase()}`)
     return
   }
   if (selected.size > MAX_FILE_SIZE) {
-    errorMsg.value = '文件不能超过 50MB'
+    notice.warning('文件不能超过 50 MB')
     return
   }
   const f = clipboardExt
@@ -143,8 +142,7 @@ function clearFile() {
 function resetTask() {
   stopPolling()
   task.value = null
-  errorMsg.value = ''
-  copied.value = false
+  notice.clear()
   filterText.value = ''
 }
 
@@ -160,6 +158,7 @@ function stopPolling() {
 async function handleSubmit() {
   if (!file.value || isWorking.value || rotating.value) return
   resetTask()
+  const revision = fileRevision
   submitting.value = true
   try {
     const formData = new FormData()
@@ -171,20 +170,39 @@ async function handleSubmit() {
     }
     const url = `ocr/submit?${params.toString()}`
     const res = await BaseAPI.apiPost<OcrSubmitRes>(url, formData)
-    if (res.code !== 200) {
-      errorMsg.value = res.msg || '提交失败'
+    if (revision !== fileRevision) return
+    if (res.code !== 200 || !res.data?.taskId) {
+      notice.error(res.msg || '提交失败，请稍后重试')
       return
     }
-    task.value = res.data
-    pollResult(res.data.taskId)
+    if (!updateTask(res.data)) pollResult(res.data.taskId, revision)
   } catch (err: any) {
-    errorMsg.value = err?.data?.msg || err?.message || '提交失败，请稍后重试'
+    if (revision === fileRevision) notice.error(err?.data?.msg || '提交失败，请稍后重试')
   } finally {
     submitting.value = false
   }
 }
 
-async function pollResult(taskId: string) {
+function updateTask(result: OcrTask) {
+  task.value = result
+  if (result.status === 'FAILED') notice.error(result.errorMsg || '识别失败，请稍后重试')
+  else if (result.status === 'SUCCESS') {
+    const hasText = result.mode === 'detail' ? result.results?.length
+      : result.mode === 'list' ? result.textList?.length : result.fullText?.trim()
+    if (hasText) notice.success('文字识别完成')
+    else notice.info('未识别到文字')
+  } else return false
+  stopPolling()
+  return true
+}
+
+function failPolling(message: string) {
+  stopPolling()
+  task.value = null
+  notice.error(message)
+}
+
+function pollResult(taskId: string, revision: number) {
   polling.value = true
   pollCount = 0
   const tick = async () => {
@@ -192,39 +210,19 @@ async function pollResult(taskId: string) {
     try {
       // 轮询由页面展示识别状态，不反复触发全局进度条。
       const res = await BaseAPI.apiGet<OcrResultRes>(`ocr/result/${taskId}`, undefined, { showProgress: false })
-      if (res.code !== 200) {
-        errorMsg.value = res.msg || '查询任务失败'
-        stopPolling()
-        return
-      }
-      task.value = res.data
-      if (res.data.status === 'SUCCESS' || res.data.status === 'FAILED') {
-        stopPolling()
-        return
-      }
+      if (revision !== fileRevision) return
+      if (res.code !== 200 || !res.data) return failPolling(res.msg || '查询任务失败')
+      if (updateTask(res.data)) return
     } catch (err: any) {
-      errorMsg.value = err?.data?.msg || err?.message || '查询任务失败'
-      stopPolling()
+      if (revision === fileRevision) failPolling(err?.data?.msg || '查询任务失败，请稍后重试')
       return
     }
     if (pollCount >= MAX_POLLS) {
-      errorMsg.value = '识别超时，请稍后重试'
-      stopPolling()
-      return
+      return failPolling('识别超时，请稍后重试')
     }
     pollTimer = setTimeout(tick, POLL_INTERVAL)
   }
   pollTimer = setTimeout(tick, POLL_INTERVAL)
-}
-
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
-  } catch {
-    // ignore
-  }
 }
 
 function formatConfidence(c: number) {
@@ -314,13 +312,6 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 错误提示 -->
-      <section v-if="errorMsg" class="ocr-section ocr-actions">
-        <span class="ocr-error">
-          <i class="ri-error-warning-line"></i> {{ errorMsg }}
-        </span>
-      </section>
-
       <!-- 状态/结果 -->
       <section v-if="task" class="ocr-section result-section">
         <div class="result-header">
@@ -357,12 +348,6 @@ onUnmounted(() => {
         <div v-if="task.status === 'PENDING' || task.status === 'PROCESSING'" class="result-pending">
           <n-spin size="small" />
           <span>{{ task.status === 'PENDING' ? '已入队，等待识别...' : '识别中，请稍候...' }}</span>
-        </div>
-
-        <!-- 失败 -->
-        <div v-else-if="task.status === 'FAILED'" class="result-failed">
-          <i class="ri-close-circle-line"></i>
-          <span>{{ task.errorMsg || '识别失败' }}</span>
         </div>
 
         <!-- 成功 - detail -->
@@ -414,9 +399,8 @@ onUnmounted(() => {
         <!-- 成功 - text -->
         <div v-else-if="task.status === 'SUCCESS' && task.mode === 'text'" class="result-text">
           <div class="result-text__toolbar">
-            <button class="copy-btn" @click="copyText(task.fullText ?? '')" :disabled="!task.fullText">
-              <i :class="copied ? 'ri-check-line' : 'ri-file-copy-line'"></i>
-              {{ copied ? '已复制' : '复制' }}
+            <button class="copy-btn" @click="copy(task.fullText ?? '')" :disabled="!task.fullText">
+              <i class="ri-file-copy-line" aria-hidden="true"></i> 复制
             </button>
           </div>
           <pre v-if="task.fullText">{{ task.fullText }}</pre>
@@ -535,26 +519,6 @@ onUnmounted(() => {
   font-variant-numeric: tabular-nums;
 }
 
-/* actions */
-.ocr-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.ocr-error {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  color: #d4564f;
-
-  i {
-    font-size: 16px;
-  }
-}
-
 /* result */
 .result-section {
   border-top: 1px solid var(--border-color);
@@ -608,21 +572,6 @@ onUnmounted(() => {
   border-radius: 10px;
   font-size: 16px;
   color: var(--text-main);
-}
-
-.result-failed {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  background: rgba(212, 86, 79, 0.08);
-  border-radius: 10px;
-  color: #d4564f;
-  font-size: 15px;
-
-  i {
-    font-size: 18px;
-  }
 }
 
 .result-detail {

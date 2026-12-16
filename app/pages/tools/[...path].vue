@@ -49,7 +49,6 @@ useSeoMeta({ title: () => `${currentTool.value.name} · Hollow’s Space`, descr
 .tool-workspace :deep(textarea) { min-height: 160px; resize: vertical; font-family: Consolas, 'Cascadia Code', monospace; }
 .tool-workspace :deep(textarea[readonly]) { background: var(--bg-body); }
 .tool-workspace :deep(.tool-note) { margin-top: 12px; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
-.tool-workspace :deep(.tool-error) { margin-top: 12px; padding: 10px 12px; border: 1px solid #c55b5b66; border-radius: 6px; color: #c44b4b; background: #c55b5b0a; font-size: 14px; overflow-wrap: anywhere; }
 .tool-workspace :deep(.mono) { font-family: Consolas, 'Cascadia Code', monospace; overflow-wrap: anywhere; }
 .tool-workspace :deep(.field-label) { display: block; margin-bottom: 8px; color: var(--text-secondary); font-size: 14px; }
 .tool-workspace :deep(.tool-fields) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }

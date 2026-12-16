@@ -9,6 +9,7 @@
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>
+      <NoticeCenter v-if="!initialLoading" />
     </n-config-provider>
   </div>
 </template>
@@ -19,6 +20,19 @@ import type { GlobalThemeOverrides } from 'naive-ui'
 import { useInitialLoading } from '~/composables/useInitialLoading'
 
 const { active: initialLoading, slow: slowInitialLoad, finish: finishInitialLoad } = useInitialLoading()
+
+// Nuxt already reports uncaught Vue errors in development. Keep diagnostics private in production.
+if (import.meta.client && !import.meta.dev) {
+  const notice = useNotice('页面')
+  const nuxtApp = useNuxtApp()
+  onScopeDispose(nuxtApp.hook('vue:error', (error) => {
+    notice.error(error instanceof Error && error.name === 'FetchError'
+      ? '数据加载失败，请稍后重试。'
+      : '页面出现异常，请刷新后重试。')
+  }))
+  onScopeDispose(nuxtApp.hook('page:start', notice.clear))
+}
+
 useHead({
   noscript: [{ innerHTML: '<style>.site-splash{display:none!important}html{overflow:auto!important}</style>' }]
 })

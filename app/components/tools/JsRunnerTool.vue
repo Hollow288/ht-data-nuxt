@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view'
 import { DEFAULT_CODE, FETCH_CODE, RUN_TIMEOUT, buildSandboxDocument } from '~/utils/tools/runner'
 type LogLevel = 'log' | 'info' | 'warn' | 'error'
 const colorMode = useColorMode()
+const notice = useNotice('JS 在线运行')
 const code = ref(DEFAULT_CODE)
 const logs = ref<{ id: number, level: LogLevel, text: string }[]>([])
 const running = ref(false)
@@ -21,22 +22,28 @@ function stop(announce = true) {
   sandbox.value?.contentWindow?.postMessage({ kind: 'stop', runId: runId.value }, '*')
   clearTimeout(timer); timer = undefined
   runId.value = ''; srcdoc.value = ''; running.value = false
-  if (announce) append('warn', '已手动停止')
+  if (announce) notice.info('已手动停止')
 }
 function run() {
   if (running.value || !code.value.trim()) return
   stop(false); logs.value = []
+  notice.clear()
   runId.value = crypto.randomUUID()
   running.value = true
   srcdoc.value = buildSandboxDocument(code.value, runId.value)
-  timer = setTimeout(() => { stop(false); append('error', `执行超过 ${RUN_TIMEOUT / 1000} 秒，已终止。`) }, RUN_TIMEOUT)
+  timer = setTimeout(() => { stop(false); notice.error(`执行超过 ${RUN_TIMEOUT / 1000} 秒，已终止。`) }, RUN_TIMEOUT)
 }
 function onMessage(event: MessageEvent) {
   if (event.source !== sandbox.value?.contentWindow || !runId.value) return
   const data = event.data
   if (!data || data.source !== 'hollow-js-runner' || data.runId !== runId.value) return
   if (data.kind === 'log' && ['log', 'info', 'warn', 'error'].includes(data.level) && typeof data.text === 'string') append(data.level, data.text)
-  if (data.kind === 'done') stop(false)
+  if (data.kind === 'done') {
+    stop(false)
+    // Keep user-generated console contents in the output panel.
+    if (logs.value.some(entry => entry.level === 'error')) notice.error('运行时出现错误，详情见控制台输出。')
+    else if (logs.value.some(entry => entry.level === 'warn')) notice.warning('运行时有警告，详情见控制台输出。')
+  }
 }
 function replaceCode(value: string) {
   code.value = value
@@ -60,7 +67,10 @@ onMounted(async () => {
     })
     updateTheme = () => view?.dispatch({ effects: compartment.reconfigure(colorMode.value === 'dark' ? theme.oneDark : []) })
     editorReady.value = true
-  } catch { editorReady.value = false }
+  } catch {
+    editorReady.value = false
+    notice.warning('代码编辑器加载失败，已切换到纯文本模式。')
+  }
 })
 onUnmounted(() => { destroyed = true; stop(false); window.removeEventListener('message', onMessage); view?.destroy() })
 </script>

@@ -39,7 +39,7 @@ function showCollection() {
   collectionOpen.value = true
 }
 
-const storageError = ref('')
+const storageNotice = useNotice('请求记录')
 const selectedId = ref('')
 const draft = ref(createDraft())
 const snapshot = ref(JSON.stringify(draft.value))
@@ -67,7 +67,7 @@ const fields = computed(() => {
 const rows = computed(() => editingMultipart.value ? draft.value.form : fields.value)
 const fieldList = ref<HTMLElement>()
 const fieldName = computed(() => ({ body: '表单参数', params: '参数', headers: '请求头' })[requestTab.value])
-const inputError = ref('')
+const inputNotice = useNotice('JSON 请求')
 const response = shallowRef<Awaited<ReturnType<typeof readResponse>>>()
 const responsePane = ref<HTMLElement>()
 const responseTab = ref<'body' | 'headers'>('body')
@@ -79,16 +79,18 @@ const responseText = computed(() => {
   return rawView.value ? result.raw : result.formatted ?? result.raw
 })
 const controller = shallowRef<AbortController>()
-const sendError = ref('')
-const { labels, copy } = useToolClipboard()
+const requestNotice = useNotice('JSON 请求')
+const { copy } = useToolClipboard()
 
 function refreshCollection() {
   try {
     saved.value = loadRequests(localStorage)
-    storageError.value = ''
     if (!saved.value.some(item => item.id === selectedId.value)) selectedId.value = ''
+    storageNotice.clear()
+    return true
   } catch {
-    storageError.value = '无法读取浏览器中的请求记录。'
+    storageNotice.warning('无法读取浏览器中的请求记录。')
+    return false
   }
 }
 
@@ -115,12 +117,13 @@ function resetEditor(record?: SavedRequest) {
   requestTab.value = bodyAllowed.value ? 'body' : 'params'
   response.value = undefined
   responseTab.value = 'body'
-  inputError.value = sendError.value = ''
+  inputNotice.clear()
+  requestNotice.clear()
 }
 
 function checkTimeout() {
   if (!timeoutIssue.value) return true
-  inputError.value = timeoutIssue.value
+  inputNotice.warning(timeoutIssue.value)
   timeoutInput.value?.focus()
   return false
 }
@@ -131,7 +134,7 @@ function save(asCopy = false) {
   try {
     url = parseRequestUrl(draft.value.url)
   } catch (error) {
-    inputError.value = (error as Error).message
+    inputNotice.warning((error as Error).message)
     address.value?.focus()
     return
   }
@@ -143,7 +146,7 @@ function save(asCopy = false) {
   try {
     localStorage.setItem(requestKeyPrefix + id, JSON.stringify(record))
   } catch {
-    storageError.value = '保存失败，请检查浏览器的存储权限和剩余空间。'
+    storageNotice.error('保存失败，请检查浏览器的存储权限和剩余空间。')
     return
   }
   selectedId.value = id
@@ -152,18 +155,18 @@ function save(asCopy = false) {
   draft.value.url = data.url
   snapshot.value = JSON.stringify(data)
   filter.value = ''
-  refreshCollection()
+  if (refreshCollection()) storageNotice.success('请求已保存')
 }
 
 function removeRequest(id: string) {
   try {
     localStorage.removeItem(requestKeyPrefix + id)
   } catch {
-    storageError.value = '删除失败，请检查浏览器的存储权限。'
+    storageNotice.error('删除失败，请检查浏览器的存储权限。')
     return
   }
   if (selectedId.value === id) resetEditor()
-  refreshCollection()
+  if (refreshCollection()) storageNotice.success('请求已删除')
 }
 
 function fieldCount(rows: RequestField[]) {
@@ -206,11 +209,11 @@ function formatBody() {
   try {
     draft.value.body = formatJson(draft.value.body, { expandNested: false }).text
   } catch (error) {
-    inputError.value = (error as Error).message
+    inputNotice.error((error as Error).message)
   }
 }
 
-watch(draft, () => { inputError.value = '' }, { deep: true })
+watch(draft, inputNotice.clear, { deep: true })
 watch(bodyAllowed, allowed => {
   if (allowed) requestTab.value = 'body'
   else if (requestTab.value === 'body') requestTab.value = 'params'
@@ -218,12 +221,13 @@ watch(bodyAllowed, allowed => {
 
 async function send() {
   if (controller.value || !checkTimeout()) return
-  inputError.value = sendError.value = ''
+  inputNotice.clear()
+  requestNotice.clear()
   let request
   try {
     request = buildRequest(draft.value)
   } catch (error) {
-    inputError.value = (error as Error).message
+    inputNotice.warning((error as Error).message)
     if (error instanceof JsonFormatError || error instanceof RequestBodyError) requestTab.value = 'body'
     else if (error instanceof RequestHeaderError) requestTab.value = 'headers'
     else address.value?.focus()
@@ -242,11 +246,14 @@ async function send() {
     const start = performance.now()
     const result = await fetch(request.url, { ...request.options, signal: active.signal })
     const data = await readResponse(result, start)
-    if (controller.value === active) response.value = data
+    if (controller.value !== active) return
+    response.value = data
+    if (!data.ok) requestNotice.error(`请求失败（HTTP ${data.status}）`)
   } catch {
     if (controller.value !== active) return
-    if (active.signal.aborted) sendError.value = timedOut ? `请求超时（${timeoutSeconds} 秒）` : '请求已取消'
-    else sendError.value = '请求失败，请检查地址、网络和接口的跨域设置（CORS）。'
+    if (timedOut) requestNotice.error(`请求超时（${timeoutSeconds} 秒）`)
+    else if (active.signal.aborted) requestNotice.info('请求已取消')
+    else requestNotice.error('请求失败，请检查地址、网络和接口的跨域设置（CORS）。')
   } finally {
     clearTimeout(timer)
     if (controller.value === active) {
@@ -347,7 +354,6 @@ onBeforeUnmount(() => {
           {{ selectedId && !dirty ? '已保存' : '保存' }}
         </button>
       </div>
-      <div v-if="storageError" class="tool-error" role="alert">{{ storageError }}</div>
       <div class="address-bar">
         <div class="endpoint">
           <NSelect v-model:value="draft.method" class="method-picker" aria-label="请求方法" :options="methodOptions"
@@ -371,7 +377,6 @@ onBeforeUnmount(() => {
           <i class="ri-send-plane-2-line" aria-hidden="true" />发送
         </button>
       </div>
-      <p v-if="inputError" class="tool-error" role="alert">{{ inputError }}</p>
 
       <div class="panes">
         <section class="pane" aria-label="请求">
@@ -457,14 +462,14 @@ onBeforeUnmount(() => {
                 <button type="button" :aria-pressed="rawView" @click="rawView = true">原始</button>
               </div>
               <button type="button" class="icon" title="复制响应" aria-label="复制响应" :disabled="!responseText" @click="copy(responseText)">
-                <i :class="labels.default === '已复制' ? 'ri-check-line' : 'ri-file-copy-line'" aria-hidden="true" />
+                <i class="ri-file-copy-line" aria-hidden="true" />
               </button>
             </div>
           </div>
           <div class="pane-content">
-            <div v-if="!response" class="placeholder" :class="{ failed: sendError }" role="status">
-              <i :class="controller ? 'ri-loader-4-line' : sendError ? 'ri-error-warning-line' : 'ri-inbox-2-line'" aria-hidden="true" />
-              {{ controller ? '正在发送…' : sendError || '等待响应' }}
+            <div v-if="!response" class="placeholder" role="status">
+              <i :class="controller ? 'ri-loader-4-line' : 'ri-inbox-2-line'" aria-hidden="true" />
+              {{ controller ? '正在发送…' : '等待响应' }}
             </div>
             <dl v-else-if="responseTab === 'headers' && response.headers.length" class="response-headers">
               <template v-for="[key, value] in response.headers" :key="key"><dt>{{ key }}</dt><dd>{{ value }}</dd></template>
@@ -472,13 +477,10 @@ onBeforeUnmount(() => {
             <JsonRequestEditor v-else-if="responseText" :key="String(rawView)" :model-value="responseText" readonly :plain="rawView || !response.formatted" />
             <div v-else class="placeholder">{{ responseTab === 'body' ? '响应体为空' : '没有可见的响应头' }}</div>
           </div>
-          <div v-if="response || labels.default" class="status-bar" role="status">
-            <template v-if="labels.default">{{ labels.default }}</template>
-            <template v-else-if="response">
-              <strong :class="response.ok ? 'success' : 'failed'">{{ response.status }} {{ response.statusText }}</strong>
-              <span>{{ response.elapsed }} ms</span>
-              <span>{{ bytesLabel(response.bytes) }}</span>
-            </template>
+          <div v-if="response" class="status-bar" role="status">
+            <strong :class="response.ok ? 'success' : 'failed'">{{ response.status }} {{ response.statusText }}</strong>
+            <span>{{ response.elapsed }} ms</span>
+            <span>{{ bytesLabel(response.bytes) }}</span>
           </div>
         </section>
       </div>
@@ -572,7 +574,6 @@ html.dark .request-client { --green: #79d5b6; --amber: #f2b971; --red: #fa9292; 
 .request-name:focus-within { box-shadow: inset 0 -1px var(--accent); }
 .dirty { font-size: 12px; color: var(--amber); }
 .toolbar .command:disabled { color: var(--green); opacity: 1; }
-.workspace .tool-error { margin: 8px 16px; }
 .workspace .address-bar { padding: 16px 18px 10px; gap: 10px; }
 .endpoint { min-width: 0; flex: 1; border: 1px solid var(--border-color); border-radius: 6px; height: 42px; }
 :global(.request-verb) { color: var(--accent); font: 700 14px/1.5 Consolas, monospace; }

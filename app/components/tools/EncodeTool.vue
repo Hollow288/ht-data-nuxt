@@ -32,6 +32,7 @@ const encodedExample = computed(() => {
   return codec.encode(codec.sample)
 })
 const current = computed(() => drafts[mode.value])
+useFieldNotice('编码 / 解码', () => current.value.error)
 const imageFile = shallowRef<File>()
 const reading = ref(false)
 let reader: FileReader | undefined
@@ -155,7 +156,6 @@ function previewFailed() {
           <i class="ri-file-text-line" aria-hidden="true" />
         </button>
       </EncodeTextPane>
-      <p v-if="current.error" class="tool-error" role="alert">{{ current.error }}</p>
     </div>
   </div>
 </template>
@@ -169,7 +169,6 @@ function previewFailed() {
 .conversion-modes button[aria-pressed="true"] { color: var(--accent-hover); border-color: var(--border-color); background: var(--bg-card); box-shadow: var(--shadow-card); }
 .conversion-modes button:focus-visible { outline-offset: -2px; }
 .conversion-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
-.conversion-panes .tool-error { grid-column: 1 / -1; margin: 0; }
 .conversion-panes :deep(.pane-heading) { display: flex; align-items: center; gap: 10px; min-height: 36px; margin-bottom: 10px; }
 .conversion-panes :deep(.pane-heading h2) { flex-shrink: 0; font-size: 17px; letter-spacing: 0; }
 .conversion-panes :deep(.pane-heading span) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--text-muted); }
@@ -184,7 +183,6 @@ function previewFailed() {
 @media (max-width: 760px) {
   .converter { --pane-height: clamp(170px, 22svh, 260px); }
   .conversion-panes { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
-  .conversion-panes .tool-error { grid-row: 2; }
   .conversion-panes :deep(.pane-heading) { margin-bottom: 6px; }
   .conversion-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .conversion-modes button { padding: 8px 2px; gap: 5px; }
