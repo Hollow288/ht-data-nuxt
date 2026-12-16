@@ -64,7 +64,7 @@ function findErrorOffset(source: string) {
   return source.length
 }
 
-function validateJson(source: string) {
+export function validateJson(source: string) {
   try {
     JSON.parse(source)
   } catch (error) {

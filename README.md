@@ -57,7 +57,7 @@ NUXT_DEV_API_TARGET=http://127.0.0.1:5777/api/v1/
 
 ## 小工具
 
-`/tools` 是统一工具目录，包含 OCR、JSON 格式化和从 `fish-tools` 移植的 8 个工具。
+`/tools` 是统一工具目录，包含 OCR、JSON 格式化、JSON 请求等工具。
 目录定义位于 `app/data/tools.ts`，同时用于工具列表、分类和站内搜索。
 
 | 路由 | 工具 |
@@ -66,11 +66,9 @@ NUXT_DEV_API_TARGET=http://127.0.0.1:5777/api/v1/
 | `/tools/twofa` | TOTP / HOTP 动态码，支持 SHA1 / SHA256 / SHA512 |
 | `/tools/one-line` | 多行文本压一行 |
 | `/tools/json` | JSON 格式化与压缩，支持递归展开嵌套、多层转义的 JSON 字符串 |
-| `/tools/caesar` | 凯撒密码 25 种位移枚举 |
-| `/tools/base64-image` | Base64、图片与 UTF-8 文字互转 |
-| `/tools/encode` | URL 与 Unicode 编码解码 |
+| `/tools/json-request` | 浏览器直发 HTTP 请求，编辑 JSON、表单附件、参数和请求头，在本地保存、复用和删除请求 |
+| `/tools/encode` | Base64 与图片、UTF-8 文字互转，URL 编解码与 Unicode 转义（兼容 `/tools/base64-image` 旧地址） |
 | `/tools/color` | HEX / RGB / HSL 颜色转换 |
-| `/tools/sub-email` | 顺序或随机生成子邮箱，单次最多 1000 个 |
 | `/tools/js-runner` | JavaScript 编辑和沙箱运行 |
 
 2FA 支持 `/tools/twofa?input=...`，也兼容原项目的
@@ -85,6 +83,18 @@ JSON 工具默认将 `context` 等字符串字段中的合法 JSON 对象或数�
 支持 2 / 4 空格或 Tab 缩进、压缩、复制及格式错误定位，内容仅在浏览器本地处理。
 当前结果可导出为 JSON 文件，文件名可选，留空时使用 `formatted.json`，自动补全 `.json` 后缀。
 运行 `npm run test:json` 检查 JSON 格式化与转义处理。
+
+JSON 请求工具使用浏览器原生 `fetch`，直接访问填写的 HTTP(S) 地址。浏览器不会自动附带 Cookie，
+跨域访问需要目标接口支持 CORS，HTTPS 页面还会受到混合内容限制。每条请求可单独设置超时秒数，默认 30 秒，支持小数和手动取消。
+发送和格式化时保留数字精度与字符串字段的原始类型。GET 和 HEAD 不发送请求体。
+「请求体」支持 `JSON`、`form-data` 和 `x-www-form-urlencoded`。切换格式时会分别保留输入，只发送当前模式的内容。
+`form-data` 每行可选 `Text` 或 `File`，新增参数默认为 `Text`。一次选择多个文件时会自动拆成同名参数，每行可独立修改。
+浏览器自动生成包含边界的 multipart/form-data 请求头。
+`x-www-form-urlencoded` 以文本键值对提交，自动设置 `Content-Type: application/x-www-form-urlencoded`，
+使用 `URLSearchParams` 编码并保留重复参数和空值。地址栏的查询参数在「查询参数」中单独编辑。
+只有点击保存或另存为副本时，名称、地址、超时秒数、请求头、JSON、附件字段名及表单文本才会以明文写入当前站点的 `localStorage`。
+文件和响应内容不会写入请求记录，重新打开已保存的请求需要重新选文件。请避免保存敏感数据，清除站点数据会移除全部本地请求记录。
+运行 `npm run test:json-request` 检查请求构造、响应处理和本地记录读取。
 
 运行 `npm run test:tools` 检查 OTP 标准向量及转换逻辑，
 运行 `npm run typecheck` 检查 Nuxt 应用类型。

@@ -11,23 +11,34 @@ export function encodeText(text: string) {
   return btoa(parts.join(''))
 }
 
-export function decodeText(raw: string) {
+function decodeBytes(raw: string) {
   const binary = atob(stripBase64Prefix(raw))
-  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, char => char.charCodeAt(0)))
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
 }
 
-export function imageDataUrl(raw: string) {
-  const base64 = stripBase64Prefix(raw)
-  const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0))
-  const prefix = Array.from(bytes.subarray(0, 12))
-  let mime = raw.trim().match(/^data:(image\/[\w.+-]+);base64,/i)?.[1]?.toLowerCase()
-  if (!mime) {
-    if (prefix[0] === 0xff && prefix[1] === 0xd8) mime = 'image/jpeg'
-    else if (prefix[0] === 0x47 && prefix[1] === 0x49 && prefix[2] === 0x46) mime = 'image/gif'
-    else if (prefix[0] === 0x52 && prefix[8] === 0x57 && prefix[9] === 0x45) mime = 'image/webp'
-    else if (prefix[0] === 0x42 && prefix[1] === 0x4d) mime = 'image/bmp'
-    else mime = 'image/png'
-  }
+export function decodeText(raw: string) {
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(decodeBytes(raw))
+}
+
+function imageType(bytes: Uint8Array) {
+  const header = String.fromCharCode(...bytes.subarray(0, 512))
+  if (header.startsWith('\xff\xd8')) return 'image/jpeg'
+  if (header.startsWith('GIF8')) return 'image/gif'
+  if (header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP') return 'image/webp'
+  if (header.startsWith('BM')) return 'image/bmp'
+  if (header.startsWith('\x00\x00\x01\x00')) return 'image/x-icon'
+  if (header.slice(4, 12) === 'ftypavif') return 'image/avif'
+  if (/<svg[\s>]/i.test(header)) return 'image/svg+xml'
+  return 'image/png'
+}
+
+export function decodeImage(raw: string) {
+  const bytes = decodeBytes(raw)
   if (!bytes.length) throw new Error('图片数据为空')
-  return `data:${mime};base64,${base64}`
+  const mime = raw.trim().match(/^data:(image\/[\w.+-]+)[;,]/i)?.[1]?.toLowerCase() ?? imageType(bytes)
+  const subtype = mime.slice(6)
+  const extension = ({ jpeg: 'jpg', 'svg+xml': 'svg', 'x-icon': 'ico' } as Record<string, string>)[subtype] ?? subtype
+  return new File([bytes], `image.${extension}`, { type: mime })
 }

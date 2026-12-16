@@ -26,7 +26,7 @@ const emit = defineEmits<{
 }>()
 defineSlots<{
   meta?: (props: { file: File }) => unknown
-  actions?: (props: { file: File; disabled: boolean; choose: () => void; remove: () => void }) => unknown
+  actions?: (props: { file: File; previewUrl: string; disabled: boolean; choose: () => void; remove: () => void }) => unknown
   hint?: () => unknown
 }>()
 
@@ -127,7 +127,7 @@ onUnmounted(() => document.removeEventListener('paste', onPaste))
             <div v-if="compact || $slots.meta" class="file-upload__meta"><slot name="meta" :file="file">{{ sizeText }}</slot></div>
           </div>
           <div class="file-upload__actions">
-            <slot name="actions" :file="file" :disabled="disabled" :choose="choose" :remove="remove">
+            <slot name="actions" :file="file" :preview-url="previewUrl" :disabled="disabled" :choose="choose" :remove="remove">
               <button type="button" :title="`移除${fileLabel}`" :aria-label="`移除${fileLabel}`" :disabled="disabled" @click="remove">
                 <i class="ri-close-line" aria-hidden="true" />
               </button>
