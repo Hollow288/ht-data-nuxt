@@ -48,36 +48,33 @@ onMounted(() => {
 
 <style scoped>
 .profile {
-  --sky: #f5faff;
   --coast: url('~/assets/images/coast-day.png');
+  --coast-wide: url('~/assets/images/coast-wide-day.png');
   --name-color: #376d98;
-  position: relative;
-  background: var(--sky);
 }
 html.dark .profile {
-  --sky: #1c222c;
   --coast: url('~/assets/images/coast-night.png');
+  --coast-wide: url('~/assets/images/coast-wide-night.png');
   --name-color: #a7cdf5;
 }
 .profile::before {
   content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--coast) right center / clamp(1120px, 100%, 2200px) 100% no-repeat;
+  display: block;
+  height: clamp(168px, 14.5vw, 280px);
+  min-height: calc(100vw / 9);
+  background: var(--coast-wide) center / cover no-repeat;
   image-rendering: pixelated;
 }
 .profile-inner {
-  position: relative;
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  column-gap: 26px;
-  align-content: center;
-  min-height: clamp(224px, 20vw, 440px);
-  padding-block: 36px;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  column-gap: 22px;
+  padding-block: 18px 24px;
 }
 .portrait {
-  grid-row: span 3;
-  align-self: center;
+  grid-row: span 2;
+  align-self: start;
+  margin-top: -58px;
   display: grid;
   place-items: center;
   width: 100%;
@@ -91,44 +88,48 @@ html.dark .profile {
   font: italic 48px Georgia, serif;
 }
 .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
-h1 { font-size: 34px; letter-spacing: 0; }
+h1 { font-size: 28px; letter-spacing: 0; }
 h1 span { color: var(--name-color); }
-p { margin-top: 6px; font-size: 17px; color: var(--text-secondary); }
-.socials { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 12px; }
-.socials a { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; font-size: 14px; font-weight: 500; }
-.socials i { font-size: 18px; line-height: 1; }
+p { margin-top: 4px; font-size: 16px; color: var(--text-secondary); }
+.socials {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.socials a { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; font-size: 15px; font-weight: 500; }
+.socials i { font-size: 20px; line-height: 1; }
 .socials .ri-bilibili-fill { color: #e4648c; }
 .socials .ri-cloud-line { color: var(--name-color); }
 .socials a:hover { color: var(--name-color); transform: translateY(-2px); }
 
 @media (max-width: 1120px) {
-  .profile-inner { grid-template-columns: 94px minmax(0, 1fr); column-gap: 18px; min-height: 212px; }
-  .profile::before { background-position: 28% center; background-size: max(100%, 1000px) 100%; }
-  h1 { font-size: 29px; }
-  p { font-size: 16px; }
-  .socials { gap: 2px 16px; margin-top: 8px; max-width: 285px; }
+  .profile-inner { grid-template-columns: 100px minmax(0, 1fr) auto; column-gap: 18px; padding-block: 14px 20px; }
+  .portrait { margin-top: -44px; }
+  h1 { font-size: 25px; }
+  .socials { gap: 2px 16px; }
+  .socials a { font-size: 14px; }
+  .socials i { font-size: 18px; }
 }
 @media (max-width: 800px) {
-  .profile { background: var(--bg-body); }
   .profile::before {
-    position: relative;
-    display: block;
     height: clamp(136px, 35vw, 204px);
+    background-image: var(--coast);
     background-position: 87% center;
     background-size: auto 100%;
   }
   .profile-inner {
     grid-template-columns: 80px minmax(0, 1fr);
-    min-height: 0;
     column-gap: 16px;
     padding-block: 14px 18px;
     border-bottom: 1px solid var(--border-color);
   }
-  .portrait { align-self: start; margin-top: -40px; font-size: 34px; }
+  .portrait { grid-row: span 3; margin-top: -40px; font-size: 34px; }
   h1 { font-size: 24px; }
-  p { margin-top: 4px; font-size: 15px; }
-  .socials { max-width: none; }
-  .socials a { min-height: 36px; }
+  p { font-size: 15px; }
+  .socials { grid-area: auto; margin-top: 8px; }
 }
 @media (max-width: 480px) {
   .portrait { grid-row: span 2; }

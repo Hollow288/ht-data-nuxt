@@ -78,7 +78,7 @@ onMounted(loadArticles)
           </div>
           <div class="hotta-links">
             <NuxtLink v-for="item in hottaCategories" :key="item.slug" :to="`/hotta-page/${item.slug}`">
-              <i :class="item.icon" aria-hidden="true" />{{ item.name }}
+              <HottaCategoryIcon :category="item" />{{ item.name }}
             </NuxtLink>
           </div>
         </section>
@@ -94,7 +94,7 @@ onMounted(loadArticles)
   grid-template-columns: minmax(0, 1.8fr) minmax(352px, 1fr);
   gap: clamp(36px, 5vw, 80px);
   align-items: start;
-  padding-top: 36px;
+  padding-top: 18px;
 }
 .home-heading, .home-heading h2 {
   display: flex;
@@ -127,9 +127,8 @@ onMounted(loadArticles)
 .recent-empty img { margin-bottom: 8px; image-rendering: pixelated; }
 .recent-empty button { display: flex; align-items: center; gap: 6px; min-height: 38px; font-size: 14px; }
 .recent-empty button:hover { color: var(--accent-hover); }
-.shortcuts { display: grid; gap: 34px; }
+.shortcuts { --icon-size: 36px; display: grid; gap: 34px; }
 .tool-links {
-  --icon-size: 36px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 14px;
@@ -145,13 +144,13 @@ onMounted(loadArticles)
 }
 .hotta-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: 16px; }
 .hotta-links a { flex-direction: column; justify-content: center; gap: 6px; color: var(--text-secondary); font-size: 14px; }
-.hotta-links i { font-size: 22px; line-height: 1.25; }
+.hotta-links .category-icon { border-radius: 8px; }
 .shortcuts a:hover { color: var(--accent); }
 .tool-links a:hover, .hotta-links a:hover { transform: translateY(-2px); }
 
 @media (max-width: 1000px) {
   .home-content { grid-template-columns: minmax(0, 1fr) 316px; gap: 28px; }
-  .tool-links { --icon-size: 32px; }
+  .shortcuts { --icon-size: 32px; }
   .tool-links a { gap: 8px; font-size: 14px; }
 }
 @media (max-width: 800px) {
@@ -163,6 +162,7 @@ onMounted(loadArticles)
   .shortcuts { gap: 24px; }
   .tool-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
   .tool-links a { min-height: 46px; }
+  .hotta-links .category-icon { --icon-size: auto; color: inherit; background: none; font-size: 22px; line-height: 1.25; }
 }
 @media (max-width: 540px) {
   .tool-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }

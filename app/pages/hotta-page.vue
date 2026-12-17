@@ -16,11 +16,23 @@ useSeoMeta({ title: () => (activeCategory.value ? activeCategory.value.name + '�
   <div class="hotta-page site-width">
     <div class="hotta-layout">
       <aside class="hotta-navigation">
+        <div class="category-heading">资料分类</div>
         <button ref="categoryMenuButton" class="category-menu-toggle" type="button" aria-controls="hotta-category-nav" :aria-expanded="categoryMenuOpen" @click="categoryMenuOpen = !categoryMenuOpen">
           <i :class="activeCategory?.icon ?? 'ri-compass-3-line'" aria-hidden="true" /><span>{{ activeCategory?.name ?? '资料分类' }}</span><span class="category-menu-hint">切换分类</span><i :class="categoryMenuOpen ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'" aria-hidden="true" />
         </button>
         <nav id="hotta-category-nav" class="hotta-category-nav" :class="{ 'is-open': categoryMenuOpen }" aria-label="幻塔资料分类" @keydown.esc.prevent="closeCategoryMenu">
-          <NuxtLink v-for="item in hottaCategories" :key="item.slug" :to="'/hotta-page/' + item.slug" :class="{ active: activeCategory?.slug === item.slug }" :aria-current="activeCategory?.slug === item.slug ? 'page' : undefined" @click="categoryMenuOpen = false"><i :class="item.icon" aria-hidden="true" /><span class="category-nav-copy"><span>{{ item.name }}</span><small>{{ item.english }}</small></span></NuxtLink>
+          <NuxtLink
+            v-for="item in hottaCategories"
+            :key="item.slug"
+            :to="'/hotta-page/' + item.slug"
+            exact-active-class="active"
+            :title="item.english"
+            @click="categoryMenuOpen = false"
+          >
+            <HottaCategoryIcon :category="item" />
+            <span class="category-nav-copy">{{ item.name }}<small>{{ item.english }}</small></span>
+            <i class="category-indicator ri-arrow-right-s-line" aria-hidden="true" />
+          </NuxtLink>
         </nav>
         <a href="https://github.com/Hollow288/hotta-data-builder" class="hotta-data-project" target="_blank" rel="noopener noreferrer"><i class="ri-github-line" aria-hidden="true" /><span>数据项目</span><i class="ri-arrow-right-up-line" aria-hidden="true" /></a>
       </aside>
@@ -40,18 +52,38 @@ useSeoMeta({ title: () => (activeCategory.value ? activeCategory.value.name + '�
 .hotta-layout { display: grid; grid-template-columns: 208px minmax(0, 1fr); align-items: start; gap: 36px; }
 .hotta-navigation { position: sticky; top: var(--sticky-top); display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - var(--sticky-top) - 24px); padding-right: 24px; border-right: 1px solid var(--border-color); }
 .category-menu-toggle { display: none; }
-.hotta-category-nav { display: grid; gap: 5px; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
-.hotta-category-nav > a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-left: 2px solid transparent; border-radius: 0 6px 6px 0; color: var(--text-secondary); }
-.hotta-category-nav > a > i { flex-shrink: 0; font-size: 22px; }
-.category-nav-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.5; }
-.category-nav-copy small { font-size: 12px; font-weight: 400; color: var(--text-muted); letter-spacing: .03em; }
-.hotta-category-nav > a:hover { color: var(--accent); background: var(--bg-soft); }
-.hotta-category-nav > a.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-soft); }
-.hotta-category-nav > a.active .category-nav-copy > span { font-weight: 600; }
-.hotta-data-project { display: flex; flex-shrink: 0; align-items: center; gap: 9px; margin-top: 20px; padding: 18px 14px 4px; border-top: 1px solid var(--border-color); color: var(--accent); font-size: 13px; }
-.hotta-data-project > i:first-child { font-size: 16px; }
-.hotta-data-project > i:last-child { margin-left: auto; font-size: 14px; }
-.hotta-data-project:hover { color: var(--accent-hover); }
+.category-heading { padding: 4px 10px 14px; color: var(--text-muted); font-size: 14px; font-weight: 600; }
+.hotta-category-nav {
+  display: grid;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+.hotta-category-nav > a, .hotta-data-project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  min-height: 48px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+.hotta-category-nav > a:focus-visible { outline-offset: -2px; }
+.hotta-category-nav .category-icon { --icon-size: 30px; font-size: 18px; }
+.category-nav-copy { font-size: 16px; font-weight: 500; line-height: 1.5; }
+.category-nav-copy small { display: none; }
+.category-indicator { visibility: hidden; margin-left: auto; font-size: 18px; }
+.hotta-category-nav > a:hover, .hotta-data-project:hover { color: var(--text-main); background: var(--bg-soft); }
+.hotta-category-nav > a.active { color: var(--accent-hover); background: var(--accent-soft); }
+.hotta-category-nav > a.active .category-icon { background: var(--icon-color); color: var(--bg-body); }
+.hotta-category-nav > a.active .category-nav-copy { font-weight: 600; }
+.hotta-category-nav > a.active .category-indicator { visibility: visible; }
+.hotta-data-project { flex-shrink: 0; gap: 15px; margin-top: 12px; padding-inline: 15px; color: var(--text-muted); font-size: 14px; }
+.hotta-data-project > i:first-child { font-size: 20px; }
+.hotta-data-project > i:last-child { margin-left: auto; font-size: 16px; }
 .hotta-content { min-width: 0; }
 .detail-caption { padding: 4px 0 14px; color: var(--text-main); font-size: 16px; font-weight: 700; }
 .hotta-detail { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 360px); grid-template-rows: auto 1fr; column-gap: 35px; align-items: start; }
@@ -106,10 +138,17 @@ useSeoMeta({ title: () => (activeCategory.value ? activeCategory.value.name + '�
   .category-menu-toggle { display: flex; flex-shrink: 0; align-items: center; gap: 10px; width: 100%; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--border-color); background: transparent; text-align: left; color: var(--text-main); font-size: 16px; }
   .category-menu-toggle > i { font-size: 21px; color: var(--accent); }
   .category-menu-hint { margin-left: auto; color: var(--text-muted); font-size: 14px; }
-  .hotta-category-nav { display: none; margin-top: 12px; }
+  .category-heading, .category-indicator { display: none; }
+  .hotta-category-nav { display: none; margin-top: 12px; gap: 5px; padding: 0; border: 0; }
   .hotta-category-nav.is-open { display: grid; }
-  .hotta-category-nav > a { padding-block: 9px; }
-  .hotta-data-project { margin-top: 0; padding: 12px 0; border-top: 0; }
+  .hotta-category-nav > a { padding: 9px 12px; gap: 12px; border-left: 2px solid transparent; border-radius: 0 6px 6px 0; }
+  .hotta-category-nav > a.active { color: var(--accent); border-left-color: var(--accent); }
+  .hotta-category-nav > a .category-icon, .hotta-category-nav > a.active .category-icon { --icon-size: auto; color: inherit; background: none; font-size: 22px; }
+  .category-nav-copy { font-weight: 600; }
+  .category-nav-copy small { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--text-muted); }
+  .hotta-data-project { margin-top: 0; min-height: 0; padding: 12px 0; gap: 9px; font-size: 13px; color: var(--accent); }
+  .hotta-data-project > i:first-child { font-size: 16px; }
+  .hotta-data-project > i:last-child { font-size: 14px; }
   .detail-caption { padding-top: 0; font-size: 16px; }
   .hotta-detail :deep(.gallery-container__row), .hotta-detail :deep(.artifact-section), .hotta-detail :deep(.food-section), .hotta-detail :deep(.recipes-section) { padding: 16px 0; }
   .hotta-detail :deep(.gallery-container__content) { max-width: 100%; }
